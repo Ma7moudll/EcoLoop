@@ -34,6 +34,7 @@ class RotaryController {
   bool startMoveTo(float targetDeg);
   void finishMotion(bool ok);
   void stepMotor();
+  float stepsPerDeg() const;
 
   AccelStepper stepper_;
   uint8_t pinEnable_, pinHomeHall_;
@@ -45,5 +46,6 @@ class RotaryController {
   int32_t targetSteps_ = 0, lastSteps_ = 0;
   uint32_t motionStartMs_ = 0, lastProgressMs_ = 0;
   float moveTimeoutS_ = 6.0f, maxDegPerSec_ = 300.0f, homeBackoffDeg_ = 3.0f,
-        homingTimeoutS_ = 12.0f;
+        homingTimeoutS_ = 12.0f, accelDegPerS2_ = 1000.0f;
+  uint8_t homingPhase_ = 0;  // 0 = seek Hall, 1 = back-off, 2 = return to 0°
 };

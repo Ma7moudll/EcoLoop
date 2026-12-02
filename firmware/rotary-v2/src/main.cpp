@@ -34,6 +34,7 @@ static float preDepositWeight[4] = {0, 0, 0, 0};
 
 static char activeOperation[40] = {0};
 static uint8_t routedPosition = 0;
+static float lastDepositDeltaG = 0.0f;  // post-pre weight of the active op
 static uint32_t lastHeartbeat = 0;
 static bool beamSeen = false;
 
@@ -50,6 +51,7 @@ uint8_t readFillPercent(uint8_t idx);
 void setup() {
   Serial.begin(115200);
   rotary.begin();
+  pinMode(PIN_BEAM, INPUT_PULLUP);
   Wire.begin();
 
   for (uint8_t i = 0; i < 4; ++i) {
@@ -76,7 +78,8 @@ void setup() {
   while (rotary.isMoving()) rotary.tick();   // boot-time homing may block
   if (rotary.status() != RotaryStatus::IDLE) enterSafeState("homing failed");
 
-  mqttLayer.begin(MQTT_USER, MQTT_PASS, MQTT_HOST, MQTT_PORT);
+  mqttLayer.begin((String(MQTT_USER) + STATION_CODE).c_str(), MQTT_PASS,
+                  MQTT_HOST, MQTT_PORT);
   mqttLayer.onRoute = [](const char* op, uint8_t dest) -> bool {
     if (fsm.state() != StationState::IDLE) return false;   // busy: refuse
     strncpy(activeOperation, op, sizeof(activeOperation) - 1);
@@ -109,6 +112,12 @@ void loop() {
   if (millis() - lastHeartbeat > HEARTBEAT_MS) {
     lastHeartbeat = millis();
     mqttLayer.publishHeartbeat(fsm.name(), rotary.mechanismPosition());
+    // Fill-level telemetry (docs/rotary-v2.md §8: published in telemetry).
+    mqttLayer.publishSensor([](JsonObject& o) {
+      JsonArray fill = o["fill_pct"].to<JsonArray>();
+      for (uint8_t i = 0; i < 4; ++i) fill.add(readFillPercent(i));
+      o["mechanism_position"] = rotary.mechanismPosition();
+    });
   }
 }
 
@@ -146,23 +155,27 @@ void driveOperation() {
   fsm.transition(StationState::READY_FOR_DEPOSIT);
   mqttLayer.publishState(activeOperation, "READY_FOR_DEPOSIT");
 
+  // Baseline weight BEFORE the item drops — the backend's weight_grams is
+  // the deposited delta (docs/rotary-v2.md §7), never cumulative bin weight.
+  preDepositWeight[routedPosition - 1] = readBinWeight(routedPosition - 1);
+
   // DETECTING: IR beam at the outlet must break as waste passes.
   fsm.transition(StationState::DETECTING);
   mqttLayer.publishState(activeOperation, "DETECTING");
   uint32_t detectStart = millis();
   beamSeen = false;
   while (millis() - detectStart < 4000) {
-    if (digitalRead(PIN_HOME_HALL + 1 /* BEAM_PIN */ ) == LOW) { beamSeen = true; break; }
+    if (digitalRead(PIN_BEAM) == LOW) { beamSeen = true; break; }
     yield();
   }
 
   // MEASURING: delta weight on the target bin's load cell.
   fsm.transition(StationState::MEASURING);
   mqttLayer.publishState(activeOperation, "MEASURING");
-  preDepositWeight[routedPosition - 1] = readBinWeight(routedPosition - 1);
   uint32_t settleStart = millis();
   while (millis() - settleStart < WEIGHT_SETTLE_S * 1000.0f) yield();
   float deposited = readBinWeight(routedPosition - 1) - preDepositWeight[routedPosition - 1];
+  lastDepositDeltaG = deposited;
   bool stable = deposited >= MIN_DEPOSIT_G;
 
   if (!beamSeen || !stable) {
@@ -179,9 +192,9 @@ void driveOperation() {
 }
 
 void publishResult(const char* status, uint8_t actual, bool stable, bool beam) {
-  float w = readBinWeight(routedPosition - 1);
   mqttLayer.publishTerminal(activeOperation, status, actual,
-                            rotary.mechanismPosition(), fabsf(w), stable, beam,
+                            rotary.mechanismPosition(),
+                            fabsf(lastDepositDeltaG), stable, beam,
                             strcmp(status, "confirmed") == 0);
 }
 
@@ -192,6 +205,7 @@ void resetToIdle() {
   mqttLayer.publishState(activeOperation, "IDLE");
   activeOperation[0] = 0;
   routedPosition = 0;
+  lastDepositDeltaG = 0.0f;
 }
 
 void enterSafeState(const char* reason) {
@@ -212,6 +226,6 @@ float readBinWeight(uint8_t idx) {
 uint8_t readFillPercent(uint8_t idx) {
   uint16_t mm = tof[idx].read(false);
   if (mm == 0) return 0;  // timeout / out of range
-  float frac = constrain(static_cast<float>(mm) / BIN_DEPTH_MM, 0.0f, BIN_DEPTH_MM);
+  float frac = constrain(static_cast<float>(mm) / BIN_DEPTH_MM, 0.0f, 1.0f);
   return static_cast<uint8_t>((1.0f - frac) * 100.0f);
 }

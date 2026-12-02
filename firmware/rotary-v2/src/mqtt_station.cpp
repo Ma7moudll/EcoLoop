@@ -1,6 +1,7 @@
 #include "mqtt_station.h"
 
 #include <ArduinoJson.h>
+#include <WiFi.h>
 
 #include "config.h"
 
@@ -17,6 +18,13 @@ MqttStationLayer::MqttStationLayer(const char* code, const char* prefix)
 
 void MqttStationLayer::begin(const char* user, const char* pass,
                              const char* host, uint16_t port) {
+  // Join WiFi first — nothing else can reach the broker without it.
+  if (WiFi.status() != WL_CONNECTED) {
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(WIFI_SSID, WIFI_PASS);
+    uint32_t t0 = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) delay(250);
+  }
   String clientId = String("rotary-") + code_;
   mqtt_.setServer(host, port);
   mqtt_.setCallback(MqttStationLayer::_staticOnMessage);
@@ -31,8 +39,10 @@ void MqttStationLayer::begin(const char* user, const char* pass,
 }
 
 void MqttStationLayer::reconnect() {
+  // Broker username is "station-" + STATION_CODE (infra/mosquitto/acl).
+  String user = String(MQTT_USER) + STATION_CODE;
   while (!mqtt_.connected()) {
-    begin(MQTT_USER, MQTT_PASS, MQTT_HOST, MQTT_PORT);
+    begin(user.c_str(), MQTT_PASS, MQTT_HOST, MQTT_PORT);
     if (!mqtt_.connected()) delay(2000);  // TODO: exponential backoff
   }
   mqtt_.subscribe(commandTopic().c_str(), 1);  // QoS 1 per contract

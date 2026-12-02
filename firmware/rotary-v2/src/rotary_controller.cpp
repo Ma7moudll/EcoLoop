@@ -1,27 +1,42 @@
 #include "rotary_controller.h"
 
+#include "config.h"
+
 RotaryController::RotaryController(uint8_t pinStep, uint8_t pinDir,
                                    uint8_t pinEnable, uint8_t pinHomeHall,
                                    const BinMap& map)
     : stepper_(AccelStepper::DRIVER, pinStep, pinDir),
       pinEnable_(pinEnable),
       pinHomeHall_(pinHomeHall),
-      map_(map) {}
+      map_(map) {
+  // Single source of truth: every motion constant comes from config.h.
+  moveTimeoutS_ = MOVE_TIMEOUT_S;
+  maxDegPerSec_ = MAX_DEG_PER_SEC;
+  homeBackoffDeg_ = HOME_BACKOFF_DEG;
+  homingTimeoutS_ = HOMING_TIMEOUT_S;
+  accelDegPerS2_ = ACCEL_DEG_PER_S2;
+}
+
+// AccelStepper speaks steps/sec and steps/sec^2 — convert from degrees.
+float RotaryController::stepsPerDeg() const {
+  return 1.0f / map_.degreesPerStep();
+}
 
 void RotaryController::begin() {
   pinMode(pinEnable_, OUTPUT);
   pinMode(pinHomeHall_, INPUT_PULLUP);
   digitalWrite(pinEnable_, HIGH);  // driver disabled until needed
-  stepper_.setMaxSpeed(maxDegPerSec_);
-  stepper_.setAcceleration(1000.0f);
+  stepper_.setMaxSpeed(maxDegPerSec_ * stepsPerDeg());
+  stepper_.setAcceleration(accelDegPerS2_ * stepsPerDeg());
 }
 
 bool RotaryController::startHoming() {
   if (status_ == RotaryStatus::ESTOP || isMoving()) return false;
   status_ = RotaryStatus::HOMING;
-  // Seek CCW (negative) slowly until the Hall fires; handled in tick().
-  stepper_.setMaxSpeed(60.0f);
-  stepper_.move(-0x7FFFFFFF);  // continuous CCW until we stop it
+  homingPhase_ = 0;
+  // Seek slowly until the Hall fires; handled in tick().
+  stepper_.setMaxSpeed(60.0f * stepsPerDeg());
+  stepper_.move(HOME_SEEK_DIR_CCW ? -0x7FFFFFFF : 0x7FFFFFFF);
   motionStartMs_ = millis();
   lastProgressMs_ = motionStartMs_;
   return true;
@@ -45,7 +60,7 @@ bool RotaryController::startMoveTo(float targetDeg) {
   }
   targetSteps_ = map_.stepsForDelta(delta);
   targetDeg_ = targetDeg;
-  stepper_.setMaxSpeed(maxDegPerSec_);
+  stepper_.setMaxSpeed(maxDegPerSec_ * stepsPerDeg());
   stepper_.move(targetSteps_);
   motionStartMs_ = millis();
   lastProgressMs_ = motionStartMs_;
@@ -57,27 +72,47 @@ bool RotaryController::startMoveTo(float targetDeg) {
 void RotaryController::tick() {
   if (status_ == RotaryStatus::HOMING) {
     stepMotor();
-    bool hallHit = digitalRead(pinHomeHall_) == LOW;
     uint32_t now = millis();
-    if (now - motionStartMs_ > homingTimeoutS_ * 1000.0f) {
+    if (now - motionStartMs_ > homingTimeoutS_ * 1000.0f &&
+        homingPhase_ == 0) {
       stepper_.stop();  // §25: never seek forever
       emergencyStop();
       return;
     }
-    if (hallHit) {
-      stepper_.setCurrentPosition(0);   // hard reference = zero steps
-      currentDeg_ = 0.0f;
-      startMoveTo(homeBackoffDeg_);     // settle onto the exact mark
-      status_ = RotaryStatus::HOMING;   // stay until backoff completes
-      if (stepper_.distanceToGo() == 0) {
-        currentDeg_ = homeBackoffDeg_;
-        startMoveTo(0.0f);
-        if (stepper_.distanceToGo() == 0) finishMotion(true);
+    if (homingPhase_ == 0) {
+      if (digitalRead(pinHomeHall_) == LOW) {
+        // Hard reference found: zero here, then back off + return to 0°
+        // (docs/rotary-v2.md §4 homing sequence).
+        stepper_.setCurrentPosition(0);
+        currentDeg_ = 0.0f;
+        homingPhase_ = 1;
+        startMoveTo(homeBackoffDeg_);
+        status_ = RotaryStatus::HOMING;  // sequence not finished yet
+        motionStartMs_ = millis();
+        return;
+      }
+      if (stepper_.speed() == 0 && now - lastProgressMs_ > 500) {
+        emergencyStop();  // stalled against an unexpected obstruction
       }
       return;
     }
-    if (stepper_.speed() == 0 && now - lastProgressMs_ > 500) {
-      emergencyStop();  // stalled against an unexpected obstruction
+    // Phases 1-2: ignore the Hall (we may still be over the magnet) and
+    // wait for the programmed move to complete — still time-bounded.
+    if (now - motionStartMs_ > moveTimeoutS_ * 1000.0f) {
+      stepper_.stop();
+      emergencyStop();
+      return;
+    }
+    if (stepper_.distanceToGo() == 0) {
+      if (homingPhase_ == 1) {
+        currentDeg_ = homeBackoffDeg_;
+        homingPhase_ = 2;
+        if (!startMoveTo(0.0f)) return;
+        status_ = RotaryStatus::HOMING;
+        if (stepper_.distanceToGo() != 0) return;
+      }
+      currentDeg_ = 0.0f;
+      finishMotion(true);
     }
     return;
   }
@@ -128,7 +163,6 @@ void RotaryController::stepMotor() {
   if (stepper_.distanceToGo() == 0 && status_ != RotaryStatus::MOVING) {
     digitalWrite(pinEnable_, HIGH);  // de-energize at rest (thermal)
   }
-  currentDeg_ += 0;  // angle tracked via steps in finishMotion/target
 }
 
 float RotaryController::angleDeg() const { return currentDeg_; }

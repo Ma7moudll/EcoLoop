@@ -32,6 +32,7 @@ static const float ACCEL_DEG_PER_S2  = 1000.0;     // within torque calc margin
 
 // ---------------------------------------------------------------- homing ----
 static const int   PIN_HOME_HALL     = 34;   // digital Hall, active LOW w/ pullup
+static const int   PIN_BEAM          = 35;   // IR break-beam at chute outlet, active LOW (docs/rotary-v2.md §6 wiring table)
 static const bool  HOME_SEEK_DIR_CCW = true; // rotate CCW onto hard stop
 static const float HOME_BACKOFF_DEG  = 3.0;  // settle onto exact reference
 static const float HOMING_TIMEOUT_S  = 12.0;
@@ -41,7 +42,7 @@ static const float MOVE_TIMEOUT_S    = 6.0;  // §11/§25: never stall indefinit
 // 4x HX711 sharing one SCK line (each has its own DOUT). Per-bin calibration
 // factors from `CAL` serial mode.
 static const int   PIN_HX_SCK        = 32;
-static const int   PIN_HX_DOUT[4]    = {33, 35, 36, 39};  // P,M,Pp,O order
+static const int   PIN_HX_DOUT[4]    = {16, 17, 36, 39};  // P,M,Pp,O order — final map per docs/rotary-v2.md §6 (beam keeps GPIO35)
 static const float LC_CALIBRATION[4] = { 402.6f, 398.1f, 405.0f, 400.3f }; // units/kg
 static const float MIN_DEPOSIT_G     = 1.0;   // must match backend MIN_DEPOSIT_WEIGHT_GRAMS
 static const float WEIGHT_SETTLE_S   = 1.5;
