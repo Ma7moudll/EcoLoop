@@ -222,6 +222,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _SectionCard(children: [
         DropdownButtonFormField<String>(
           value: _facultyId,
+          isExpanded: true,
           decoration: InputDecoration(
             labelText: 'Select your faculty',
             prefixIcon: const Icon(Icons.school_outlined),

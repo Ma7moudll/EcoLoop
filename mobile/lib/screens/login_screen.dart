@@ -105,11 +105,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         Row(
           children: [
             const Expanded(child: Divider(color: AppColors.line)),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                'or sign in with another account',
-                style: Theme.of(context).textTheme.bodySmall,
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  'or sign in with another account',
+                  style: Theme.of(context).textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
               ),
             ),
             const Expanded(child: Divider(color: AppColors.line)),
@@ -150,8 +153,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         onPressed: _busy ? null : _validateAndSubmit,
       ),
       const SizedBox(height: 16),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
             'New to EcoLoop?',
