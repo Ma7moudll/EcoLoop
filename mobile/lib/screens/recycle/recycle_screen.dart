@@ -4,6 +4,7 @@ import 'package:shared/shared.dart';
 
 import '../../../core/app_theme.dart';
 import '../../../providers/data_providers.dart';
+import '../../../widgets/design.dart';
 import '../../../widgets/state_views.dart';
 import 'qr_scanner_screen.dart';
 import 'recycle_flow_screen.dart';
@@ -96,16 +97,12 @@ class _RecycleScreenState extends ConsumerState<RecycleScreen> {
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.deepGreen,
-                borderRadius: BorderRadius.circular(AppRadii.card),
-              ),
+            GradientPanel(
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: const Row(
                 children: [
-                  Icon(Icons.qr_code_scanner, color: AppColors.mint, size: 30),
-                  SizedBox(width: 12),
+                  Icon(Icons.qr_code_scanner, color: Colors.white, size: 32),
+                  SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,7 +111,7 @@ class _RecycleScreenState extends ConsumerState<RecycleScreen> {
                           'Recycle at an EcoLoop station',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 15,
+                            fontSize: 16,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -123,7 +120,11 @@ class _RecycleScreenState extends ConsumerState<RecycleScreen> {
                           'Scan the station QR, then place your item at the '
                           'opening. The station camera identifies and routes it '
                           '— your phone only confirms the drop.',
-                          style: TextStyle(color: AppColors.mint, fontSize: 11),
+                          style: TextStyle(
+                            color: AppColors.mint,
+                            fontSize: 11.5,
+                            height: 1.45,
+                          ),
                         ),
                       ],
                     ),
@@ -131,20 +132,18 @@ class _RecycleScreenState extends ConsumerState<RecycleScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 18),
-            ElevatedButton.icon(
+            const SizedBox(height: AppSpacing.lg),
+            const _HowItWorksSteps(),
+            const SizedBox(height: AppSpacing.lg),
+            GradientButton(
+              label: 'Scan station QR',
+              icon: Icons.qr_code_scanner,
               onPressed: _scan,
-              icon: const Icon(Icons.qr_code_scanner, size: 20),
-              label: const Text('Scan station QR'),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.lg),
             Container(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(AppRadii.medium),
-                border: Border.all(color: AppColors.line),
-              ),
+              decoration: appCardDecoration(radius: AppRadii.medium),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -197,16 +196,9 @@ class _RecycleScreenState extends ConsumerState<RecycleScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 18),
-            const Text(
-              'Available stations',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: AppColors.foreground,
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.xl),
+            const SectionHeader(title: 'Available stations'),
+            const SizedBox(height: AppSpacing.sm),
             stationsAsync.when(
               loading: () => const Column(
                 children: [
@@ -270,39 +262,33 @@ class _StationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final online = station.status == 'online';
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      elevation: 0,
-      color: AppColors.card,
-      shape: RoundedRectangleBorder(
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(AppRadii.medium),
-        side: BorderSide(
+        border: Border.all(
           color: online
-              ? AppColors.line
+              ? AppColors.line.withValues(alpha: 0.7)
               : AppColors.danger.withValues(alpha: 0.3),
         ),
+        boxShadow: AppShadows.card,
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadii.medium),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: online ? AppColors.rewardBg : AppColors.errorBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  online ? Icons.recycling : Icons.cloud_off_outlined,
-                  color: online ? AppColors.green : AppColors.danger,
-                  size: 20,
-                ),
+              IconBadge(
+                icon: online ? Icons.recycling : Icons.cloud_off_outlined,
+                color: online ? AppColors.green : AppColors.danger,
+                size: 44,
+                iconSize: 21,
+                radius: AppRadii.medium,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,28 +311,112 @@ class _StationTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: online
-                      ? AppColors.green.withValues(alpha: 0.12)
-                      : AppColors.danger.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  online ? 'Online' : 'Offline',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: online ? AppColors.green : AppColors.danger,
-                  ),
-                ),
+              AppPill(
+                label: online ? 'Online' : 'Offline',
+                background: online
+                    ? AppColors.green.withValues(alpha: 0.12)
+                    : AppColors.danger.withValues(alpha: 0.1),
+                foreground: online ? AppColors.emerald : AppColors.danger,
+                icon: online ? Icons.circle : Icons.circle_outlined,
               ),
               const SizedBox(width: 6),
               const Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Three-step guide to a deposit — static instructional copy, rendered as a
+/// numbered stepper so first-time users know what will happen at the station.
+class _HowItWorksSteps extends StatelessWidget {
+  const _HowItWorksSteps();
+
+  @override
+  Widget build(BuildContext context) {
+    const steps = [
+      (Icons.qr_code_scanner, 'Scan', 'Identify the station'),
+      (Icons.center_focus_strong, 'Place', 'Camera sorts your item'),
+      (Icons.stars_rounded, 'Earn', 'Points land in your balance'),
+    ];
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.lg,
+      ),
+      decoration: appCardDecoration(radius: AppRadii.medium),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < steps.length; i++) ...[
+            if (i > 0)
+              const Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(top: 15),
+                  child: Divider(color: AppColors.line, thickness: 1.6),
+                ),
+              ),
+            SizedBox(
+              width: 76,
+              child: Column(
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      IconBadge(
+                        icon: steps[i].$1,
+                        size: 42,
+                        iconSize: 20,
+                        radius: AppRadii.medium,
+                      ),
+                      Positioned(
+                        top: -5,
+                        right: -5,
+                        child: Container(
+                          width: 17,
+                          height: 17,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(
+                            gradient: AppGradients.cta,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            '${i + 1}',
+                            style: const TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    steps[i].$2,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.foreground,
+                    ),
+                  ),
+                  Text(
+                    steps[i].$3,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 9.5,
+                      height: 1.3,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

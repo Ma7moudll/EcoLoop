@@ -7,6 +7,7 @@ import '../../../core/app_theme.dart';
 import '../../../providers/data_providers.dart';
 import '../../../providers/providers.dart';
 import '../../../services/deposit_status_channel.dart';
+import '../../../widgets/design.dart';
 import '../../../widgets/station/compartment_status.dart';
 import 'deposit_result_screen.dart';
 
@@ -168,16 +169,21 @@ class _StationBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.deepGreen,
-        borderRadius: BorderRadius.circular(AppRadii.card),
-      ),
+    return GradientPanel(
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Row(
         children: [
-          const Icon(Icons.location_on_outlined, color: AppColors.mint, size: 28),
-          const SizedBox(width: 12),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(AppRadii.medium),
+            ),
+            child: const Icon(Icons.location_on_outlined,
+                color: Colors.white, size: 23),
+          ),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,22 +192,119 @@ class _StationBanner extends StatelessWidget {
                   station.name,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 Text(
                   station.stationCode,
-                  style: const TextStyle(color: AppColors.mint, fontSize: 11),
+                  style: const TextStyle(color: AppColors.mint, fontSize: 11.5),
                 ),
               ],
             ),
           ),
-          Icon(
-            station.status == 'online' ? Icons.check_circle : Icons.cloud_off,
-            color: station.status == 'online' ? AppColors.mint : Colors.white54,
-            size: 18,
+          AppPill(
+            label: station.status == 'online' ? 'Online' : 'Offline',
+            background: Colors.white.withValues(alpha: 0.16),
+            foreground: Colors.white,
+            icon: Icons.circle,
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Guided three-step progress for a live deposit, driven entirely by the
+/// server-reported status: Identify (station camera + AI) → Route & weigh
+/// (carriage, detection, scale) → Confirmed (terminal, handled by the
+/// result screen — shown here as the pending final step).
+class _FlowStepper extends StatelessWidget {
+  final DepositStatus status;
+
+  const _FlowStepper({required this.status});
+
+  int get _activeStep {
+    if (status.isCapturePhase || status == DepositStatus.pending) return 0;
+    return 1;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const steps = [
+      (Icons.center_focus_strong, 'Identify'),
+      (Icons.sync_alt, 'Route & weigh'),
+      (Icons.verified_outlined, 'Confirmed'),
+    ];
+    final active = _activeStep;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      decoration: appCardDecoration(radius: AppRadii.medium),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < steps.length; i++) ...[
+            if (i > 0)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 15),
+                  child: Container(
+                    height: 2,
+                    decoration: BoxDecoration(
+                      color: i <= active
+                          ? AppColors.green.withValues(alpha: 0.45)
+                          : AppColors.line,
+                      borderRadius: BorderRadius.circular(1),
+                    ),
+                  ),
+                ),
+              ),
+            SizedBox(
+              width: 74,
+              child: Column(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      gradient: i < active ? AppGradients.cta : null,
+                      color: i == active
+                          ? AppColors.mint
+                          : (i < active ? null : AppColors.line.withValues(alpha: 0.5)),
+                      shape: BoxShape.circle,
+                      border: i == active
+                          ? Border.all(color: AppColors.green, width: 1.6)
+                          : null,
+                    ),
+                    child: Icon(
+                      i < active ? Icons.check_rounded : steps[i].$1,
+                      size: 16,
+                      color: i < active
+                          ? Colors.white
+                          : i == active
+                              ? AppColors.emerald
+                              : AppColors.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    steps[i].$2,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: i <= active ? FontWeight.w800 : FontWeight.w600,
+                      color: i <= active
+                          ? AppColors.foreground
+                          : AppColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -228,16 +331,14 @@ class _LiveView extends StatelessWidget {
 
     return Column(
       children: [
+        _FlowStepper(status: status),
+        const SizedBox(height: AppSpacing.lg),
         if (status == DepositStatus.analyzing)
           const _AnalyzingCard()
         else
         Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(AppRadii.card),
-            border: Border.all(color: AppColors.line),
-          ),
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          decoration: appCardDecoration(),
           child: Column(
             children: [
               if (isCapturePhase)
@@ -288,12 +389,8 @@ class _LiveView extends StatelessWidget {
         const SizedBox(height: 16),
         if (targetClass != WasteClass.other || hasRouted) ...[
           Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(AppRadii.card),
-              border: Border.all(color: AppColors.line),
-            ),
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: appCardDecoration(),
             child: Column(
               children: [
                 Text(
@@ -414,7 +511,7 @@ class _AnalyzingCard extends StatelessWidget {
                       strokeWidth: 5,
                       strokeCap: StrokeCap.round,
                       backgroundColor: Colors.white12,
-                      color: AppColors.green,
+                      color: AppColors.greenOnDark,
                     ),
                   ),
                   Container(

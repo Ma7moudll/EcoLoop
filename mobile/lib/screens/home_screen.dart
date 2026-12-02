@@ -8,6 +8,7 @@ import '../../providers/data_providers.dart';
 import '../../providers/session_provider.dart';
 import '../../services/data_repository.dart';
 import '../../widgets/app_logo.dart';
+import '../../widgets/design.dart';
 import '../../widgets/gamification_cards.dart';
 import '../../widgets/history_row.dart';
 import '../../widgets/state_views.dart';
@@ -70,15 +71,20 @@ class HomeScreen extends ConsumerWidget {
           children: [
             Text(
               '${greetingFor(DateTime.now())}, $firstName!',
-              style: Theme.of(context).textTheme.headlineMedium,
+              style: Theme.of(context).textTheme.headlineLarge,
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.sm),
             if (user != null)
-              Text(
-                user.facultyName,
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AppPill(
+                  label: user.facultyName,
+                  background: AppColors.mint,
+                  foreground: AppColors.deepGreen,
+                  icon: Icons.school_outlined,
+                ),
               ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             // Points card — on error we say so and offer a retry rather than
             // silently presenting the session-cached balance as live data.
             Padding(
@@ -107,7 +113,7 @@ class HomeScreen extends ConsumerWidget {
               facultyId: user?.facultyId,
               facultyName: user?.facultyName,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             // Recycle CTA — station-camera flow (phone identifies the station,
             // the station camera classifies the item).
             InkWell(
@@ -115,21 +121,22 @@ class HomeScreen extends ConsumerWidget {
                 MaterialPageRoute<void>(builder: (_) => const RecycleScreen()),
               ),
               borderRadius: BorderRadius.circular(AppRadii.card),
-              child: Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.green, Color(0xFF0C7A69)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(AppRadii.card),
-                ),
-                child: const Row(
+              child: GradientPanel(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Row(
                   children: [
-                    Icon(Icons.recycling, color: Colors.white, size: 32),
-                    SizedBox(width: 14),
-                    Expanded(
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(AppRadii.medium),
+                      ),
+                      child: const Icon(Icons.qr_code_scanner,
+                          color: Colors.white, size: 27),
+                    ),
+                    const SizedBox(width: 14),
+                    const Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -137,42 +144,50 @@ class HomeScreen extends ConsumerWidget {
                             'Recycle now',
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 15,
+                              fontSize: 16,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
+                          SizedBox(height: 3),
                           Text(
                             'Go to an EcoLoop station and scan its QR. The '
                             'station camera routes your item and you earn '
                             'points.',
                             style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11,
+                              color: AppColors.mint,
+                              fontSize: 11.5,
+                              height: 1.4,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    Icon(Icons.arrow_forward, color: Colors.white, size: 18),
+                    const SizedBox(width: AppSpacing.sm),
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.arrow_forward,
+                          color: AppColors.emerald, size: 18),
+                    ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 22),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const _SectionTitle('Recent activity'),
-                TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const HistoryScreen(),
-                    ),
-                  ),
-                  child: const Text('See all'),
+            const SizedBox(height: AppSpacing.xl),
+            SectionHeader(
+              title: 'Recent activity',
+              actionLabel: 'See all',
+              onAction: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const HistoryScreen(),
                 ),
-              ],
+              ),
             ),
+            const SizedBox(height: AppSpacing.sm),
             historyAsync.when(
               loading: () => const _RowsSkeleton(rows: 2),
               error: (e, _) => ErrorView(
@@ -193,21 +208,17 @@ class HomeScreen extends ConsumerWidget {
                       ],
                     ),
             ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const _SectionTitle('Active challenges'),
-                TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ChallengesScreen(),
-                    ),
-                  ),
-                  child: const Text('View all'),
+            const SizedBox(height: AppSpacing.sm),
+            SectionHeader(
+              title: 'Active challenges',
+              actionLabel: 'View all',
+              onAction: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ChallengesScreen(),
                 ),
-              ],
+              ),
             ),
+            const SizedBox(height: AppSpacing.sm),
             challengesAsync.when(
               loading: () => const _RowsSkeleton(rows: 1, rowHeight: 104),
               error: (e, _) => ErrorView(
@@ -228,23 +239,6 @@ class HomeScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  final String text;
-  const _SectionTitle(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w800,
-        color: AppColors.foreground,
       ),
     );
   }
@@ -281,16 +275,13 @@ class _ImpactAndRank extends StatelessWidget {
     final rank = _myRank;
 
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadii.card),
-        border: Border.all(color: AppColors.line.withValues(alpha: 0.6)),
-      ),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: appCardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: _MiniStat(
@@ -300,7 +291,7 @@ class _ImpactAndRank extends StatelessWidget {
                   value: Fmt.kilo(impact.recycledKg),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: _MiniStat(
                   icon: Icons.cloud_outlined,
@@ -309,7 +300,7 @@ class _ImpactAndRank extends StatelessWidget {
                   value: Fmt.co2(impact.co2SavedKg),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: _MiniStat(
                   icon: Icons.inventory_2_outlined,
@@ -321,27 +312,34 @@ class _ImpactAndRank extends StatelessWidget {
             ],
           ),
           if (rank != null) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.md),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: 10,
+              ),
               decoration: BoxDecoration(
-                color: AppColors.rewardBg,
+                gradient: const LinearGradient(
+                  colors: [AppColors.mint, AppColors.mintDeep],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
                 borderRadius: BorderRadius.circular(AppRadii.small),
               ),
               child: Row(
                 children: [
                   const Icon(
-                    Icons.school_outlined,
-                    size: 15,
-                    color: AppColors.green,
+                    Icons.emoji_events_outlined,
+                    size: 17,
+                    color: AppColors.emerald,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
                       '${facultyName ?? 'Your faculty'} is #$rank on the '
                       'faculty leaderboard',
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                         color: AppColors.deepGreen,
                       ),
@@ -372,29 +370,24 @@ class _MiniStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 15, color: accent),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                value,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: accent,
-                ),
-              ),
-              Text(
-                label,
-                style: const TextStyle(fontSize: 10.5, color: AppColors.muted),
-              ),
-            ],
+        IconBadge(icon: icon, color: accent, size: 32, iconSize: 16),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          value,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: accent,
+            letterSpacing: -0.3,
           ),
+        ),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 10.5, color: AppColors.muted),
         ),
       ],
     );

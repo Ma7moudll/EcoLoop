@@ -6,6 +6,7 @@ import '../../core/app_theme.dart';
 import '../../providers/session_provider.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/auth_layout.dart';
+import '../../widgets/design.dart';
 import 'register_screen.dart';
 
 /// Login with email + password. Errors (invalid credentials, offline) surface
@@ -72,21 +73,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final errorBanner = _banner == null
         ? null
         : Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
               color: AppColors.errorBg,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadii.medium),
+              border:
+                  Border.all(color: AppColors.danger.withValues(alpha: 0.2)),
             ),
             child: Row(
               children: [
                 const Icon(Icons.error_outline,
-                    size: 17, color: AppColors.danger),
-                const SizedBox(width: 8),
+                    size: 18, color: AppColors.danger),
+                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     _banner!,
                     style: const TextStyle(
-                        fontSize: 12, color: AppColors.danger),
+                        fontSize: 12.5, color: AppColors.danger),
                   ),
                 ),
               ],
@@ -201,36 +204,23 @@ class _RestoredSessionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initials = name.split(' ').where((w) => w.isNotEmpty).map((w) => w[0]).take(2).join().toUpperCase();
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.mint,
-        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          colors: [AppColors.mint, AppColors.mintDeep],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: AppColors.green.withValues(alpha: 0.35)),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              Container(
-                width: 46,
-                height: 46,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.green,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  initials.isEmpty ? '?' : initials,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
+              AvatarInitials(name: name, size: 48, fontSize: 16),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

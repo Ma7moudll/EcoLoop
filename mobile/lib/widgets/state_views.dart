@@ -46,8 +46,17 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, color: AppColors.danger, size: 34),
-            const SizedBox(height: 10),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: AppColors.danger.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.error_outline,
+                  color: AppColors.danger, size: 30),
+            ),
+            const SizedBox(height: AppSpacing.md),
             Text(
               message,
               textAlign: TextAlign.center,
@@ -95,19 +104,27 @@ class EmptyView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 76,
-              height: 76,
+              width: 84,
+              height: 84,
               decoration: BoxDecoration(
-                color: AppColors.mint,
+                gradient: const LinearGradient(
+                  colors: [AppColors.mint, AppColors.mintDeep],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
                 shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.green.withValues(alpha: 0.25),
+                  width: 1.4,
+                ),
               ),
-              child: Icon(icon, size: 36, color: AppColors.green),
+              child: Icon(icon, size: 38, color: AppColors.emerald),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.lg),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             if (subtitle.isNotEmpty) ...[
               const SizedBox(height: 4),

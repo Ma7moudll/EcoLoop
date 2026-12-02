@@ -11,7 +11,9 @@ import '../../providers/session_provider.dart';
 import '../../providers/shell_tab_provider.dart';
 import '../../services/avatar_picker.dart';
 import '../../widgets/brand_app_bar.dart';
+import '../../widgets/design.dart';
 import '../../widgets/logout_dialog.dart';
+import '../../widgets/state_views.dart';
 import 'challenges_screen.dart';
 import 'history_screen.dart';
 import 'rewards_screen.dart';
@@ -71,67 +73,78 @@ class ProfileScreen extends ConsumerWidget {
               avatarVersion: (me?.avatarVersion ?? user?.avatarVersion ?? 0),
             ),
           ),
-          const SizedBox(height: 16),
-          // Points strip — skeleton while loading so the page doesn't jump;
+          const SizedBox(height: AppSpacing.lg),
+          // Stats card — skeleton while loading so the page doesn't jump;
           // hidden on error (the header above already falls back honestly).
           meAsync.when(
-            loading: () => Container(
-              height: 76,
-              decoration: BoxDecoration(
-                color: AppColors.line.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(AppRadii.medium),
-              ),
+            loading: () => const SkeletonBox(
+              width: double.infinity,
+              height: 84,
+              radius: AppRadii.card,
             ),
             error: (e, st) => const SizedBox.shrink(),
             data: (me) => Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.rewardBg,
-                borderRadius: BorderRadius.circular(AppRadii.medium),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.lg,
               ),
+              decoration: appCardDecoration(),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _PointsStat(label: 'Points', value: '${me?.points ?? 0}'),
+                  const _StatDivider(),
                   _PointsStat(label: 'Recycled', value: _kg(ref)),
+                  const _StatDivider(),
                   _PointsStat(label: 'Items', value: _items(ref)),
+                  const _StatDivider(),
                   _PointsStat(label: 'CO₂', value: _co2(ref)),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          _MenuLink(
-            icon: Icons.card_giftcard_outlined,
-            title: 'Rewards',
-            subtitle: 'Redeem points for real rewards',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const RewardsScreen()),
+          const SizedBox(height: AppSpacing.lg),
+          // Grouped quick links in one card.
+          Container(
+            decoration: appCardDecoration(),
+            child: Column(
+              children: [
+                _MenuLink(
+                  icon: Icons.card_giftcard_outlined,
+                  title: 'Rewards',
+                  subtitle: 'Redeem points for real rewards',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const RewardsScreen()),
+                  ),
+                ),
+                const Divider(indent: 66, endIndent: 16),
+                _MenuLink(
+                  icon: Icons.recycling_outlined,
+                  title: 'Recycling history',
+                  subtitle: 'View every deposit',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const HistoryScreen()),
+                  ),
+                ),
+                const Divider(indent: 66, endIndent: 16),
+                _MenuLink(
+                  icon: Icons.emoji_events_outlined,
+                  title: 'Challenges',
+                  subtitle: 'Active challenges and rewards',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const ChallengesScreen()),
+                  ),
+                ),
+                const Divider(indent: 66, endIndent: 16),
+                _MenuLink(
+                  icon: Icons.leaderboard_outlined,
+                  title: 'Leaderboard',
+                  subtitle: 'Compare with your faculty',
+                  onTap: () => ref.read(shellTabProvider.notifier).select(3),
+                ),
+              ],
             ),
           ),
-          _MenuLink(
-            icon: Icons.recycling_outlined,
-            title: 'Recycling history',
-            subtitle: 'View every deposit',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const HistoryScreen()),
-            ),
-          ),
-          _MenuLink(
-            icon: Icons.emoji_events_outlined,
-            title: 'Challenges',
-            subtitle: 'Active challenges and rewards',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const ChallengesScreen()),
-            ),
-          ),
-          _MenuLink(
-            icon: Icons.leaderboard_outlined,
-            title: 'Leaderboard',
-            subtitle: 'Compare with your faculty',
-            onTap: () => ref.read(shellTabProvider.notifier).select(3),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           OutlinedButton.icon(
             onPressed: () => confirmAndLogout(context, ref),
             style: OutlinedButton.styleFrom(
@@ -163,6 +176,15 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
+class _StatDivider extends StatelessWidget {
+  const _StatDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(width: 1, height: 40, color: AppColors.line);
+  }
+}
+
 class _PointsStat extends StatelessWidget {
   final String label;
   final String value;
@@ -170,18 +192,23 @@ class _PointsStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: AppColors.deepGreen,
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: AppColors.deepGreen,
+              letterSpacing: -0.3,
+            ),
           ),
-        ),
-        Text(label, style: const TextStyle(fontSize: 10, color: AppColors.muted)),
-      ],
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(fontSize: 10.5, color: AppColors.muted)),
+        ],
+      ),
     );
   }
 }
@@ -268,97 +295,110 @@ class _ProfileHeaderState extends ConsumerState<_ProfileHeader> {
 
   @override
   Widget build(BuildContext context) {
-    final initials = widget.name
-        .split(' ')
-        .where((w) => w.isNotEmpty)
-        .map((w) => w[0])
-        .take(2)
-        .join()
-        .toUpperCase();
-    return Row(
-      children: [
-        GestureDetector(
-          onTap: _uploading ? null : _changePhoto,
-          child: Stack(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: SizedBox(
-                  width: 62,
-                  height: 62,
-                  child: FutureBuilder<Uint8List?>(
-                    future: _loadAvatar(),
-                    builder: (ctx, snap) {
-                      if (snap.hasData && snap.data != null) {
-                        return Image.memory(snap.data!,
-                            width: 62, height: 62, fit: BoxFit.cover);
-                      }
-                      return Container(
-                        alignment: Alignment.center,
-                        color: AppColors.green,
-                        child: Text(
-                          initials,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      );
-                    },
+    return GradientPanel(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: _uploading ? null : _changePhoto,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.45),
+                      width: 1.6,
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(22),
+                    child: SizedBox(
+                      width: 68,
+                      height: 68,
+                      child: FutureBuilder<Uint8List?>(
+                        future: _loadAvatar(),
+                        builder: (ctx, snap) {
+                          if (snap.hasData && snap.data != null) {
+                            return Image.memory(snap.data!,
+                                width: 68, height: 68, fit: BoxFit.cover);
+                          }
+                          return AvatarInitials(
+                            name: widget.name,
+                            size: 68,
+                            fontSize: 22,
+                          );
+                        },
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                right: -2,
-                bottom: -2,
-                child: Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(
+                Positioned(
+                  right: -4,
+                  bottom: -4,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: AppShadows.card,
+                    ),
+                    child: _uploading
+                        ? const SizedBox(
+                            width: 13,
+                            height: 13,
+                            child: CircularProgressIndicator(strokeWidth: 1.8))
+                        : const Icon(Icons.photo_camera_outlined,
+                            size: 14, color: AppColors.emerald),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
                     color: Colors.white,
-                    shape: BoxShape.circle,
+                    letterSpacing: -0.3,
                   ),
-                  child: _uploading
-                      ? const SizedBox(
-                          width: 12,
-                          height: 12,
-                          child: CircularProgressIndicator(strokeWidth: 1.6))
-                      : const Icon(Icons.photo_camera_outlined,
-                          size: 13, color: AppColors.green),
                 ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.name,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.foreground,
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: 6,
+                  children: [
+                    AppPill(
+                      label: widget.faculty.isNotEmpty
+                          ? widget.faculty
+                          : 'Student',
+                      background: Colors.white.withValues(alpha: 0.16),
+                      foreground: Colors.white,
+                      icon: Icons.school_outlined,
+                    ),
+                    if (widget.code.isNotEmpty)
+                      AppPill(
+                        label: widget.code,
+                        background: Colors.white.withValues(alpha: 0.16),
+                        foreground: AppColors.mint,
+                        icon: Icons.badge_outlined,
+                      ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                widget.faculty.isNotEmpty ? widget.faculty : 'Student',
-                style:
-                    const TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
-              if (widget.code.isNotEmpty)
-                Text(widget.code,
-                    style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.green,
-                        fontWeight: FontWeight.w700)),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -380,27 +420,15 @@ class _MenuLink extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadii.medium),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(AppRadii.medium),
-          border: Border.all(color: AppColors.line.withValues(alpha: 0.6)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: 13,
         ),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AppColors.mint,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(icon, size: 18, color: AppColors.green),
-            ),
-            const SizedBox(width: 12),
+            IconBadge(icon: icon, size: 40, iconSize: 19),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -408,19 +436,19 @@ class _MenuLink extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.foreground,
                     ),
                   ),
                   Text(
                     subtitle,
-                    style: const TextStyle(fontSize: 10.5, color: AppColors.muted),
+                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
+            const Icon(Icons.chevron_right, size: 19, color: AppColors.muted),
           ],
         ),
       ),
@@ -433,22 +461,10 @@ class _ProfileSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 62,
-          height: 62,
-          decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(18)),
-        ),
-        const SizedBox(width: 14),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(width: 120, height: 16, color: AppColors.line, margin: const EdgeInsets.only(bottom: 8)),
-            Container(width: 80, height: 12, color: AppColors.line),
-          ],
-        ),
-      ],
+    return const SkeletonBox(
+      width: double.infinity,
+      height: 116,
+      radius: AppRadii.card,
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:shared/shared.dart';
 import '../../core/app_theme.dart';
 import '../../providers/data_providers.dart';
 import '../../widgets/class_style.dart';
+import '../../widgets/design.dart';
 import '../../widgets/history_row.dart';
 import '../../widgets/state_views.dart';
 import 'recycle/recycle_screen.dart';
@@ -60,6 +61,9 @@ class HistoryScreen extends ConsumerWidget {
                 final event = items[i];
                 return HistoryRow(
                   event: event,
+                  showTimeline: true,
+                  isFirst: i == 0,
+                  isLast: i == items.length - 1,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => HistoryDetailScreen(event: event),
@@ -93,22 +97,21 @@ class HistoryDetailScreen extends StatelessWidget {
         children: [
           // Head
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
               color: AppColors.card,
               borderRadius: BorderRadius.circular(AppRadii.card),
-              border: Border.all(color: style.soft, width: 1.4),
+              border: Border.all(color: style.color.withValues(alpha: 0.35), width: 1.4),
+              boxShadow: AppShadows.card,
             ),
             child: Row(
               children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: style.soft,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(style.icon, size: 26, color: style.color),
+                IconBadge(
+                  icon: style.icon,
+                  color: style.color,
+                  size: 54,
+                  iconSize: 27,
+                  radius: AppRadii.medium,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -135,29 +138,16 @@ class HistoryDetailScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: event.pointsAwarded > 0
-                        ? AppColors.rewardBg
-                        : AppColors.line,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    event.pointsAwarded > 0
-                        ? '+${event.pointsAwarded} pts'
-                        : '0 pts',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: event.pointsAwarded > 0
-                          ? AppColors.green
-                          : AppColors.muted,
-                    ),
-                  ),
+                AppPill(
+                  label: event.pointsAwarded > 0
+                      ? '+${event.pointsAwarded} pts'
+                      : '0 pts',
+                  background: event.pointsAwarded > 0
+                      ? AppColors.rewardBg
+                      : AppColors.line,
+                  foreground: event.pointsAwarded > 0
+                      ? AppColors.green
+                      : AppColors.muted,
                 ),
               ],
             ),
@@ -179,16 +169,9 @@ class HistoryDetailScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          const Text(
-            'Journey',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: AppColors.foreground,
-            ),
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.xl),
+          const SectionHeader(title: 'Journey'),
+          const SizedBox(height: AppSpacing.md),
           _JourneyStage(
             icon: Icons.center_focus_strong,
             title: 'Scanned & identified',
@@ -216,6 +199,7 @@ class HistoryDetailScreen extends StatelessWidget {
             subtitle: 'Final impact demonstrated.',
             done: false,
             comingSoon: true,
+            isLast: true,
           ),
         ],
       ),
@@ -238,29 +222,25 @@ class _InfoTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(AppRadii.medium),
-          border: Border.all(color: AppColors.line),
-        ),
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: appCardDecoration(radius: AppRadii.medium),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 16, color: AppColors.green),
-            const SizedBox(height: 4),
+            IconBadge(icon: icon, color: AppColors.green, size: 30, iconSize: 15),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               value,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 11.5,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w800,
                 color: AppColors.foreground,
               ),
             ),
             Text(
               label,
-              style: const TextStyle(fontSize: 9, color: AppColors.muted),
+              style: const TextStyle(fontSize: 10, color: AppColors.muted),
             ),
           ],
         ),
@@ -269,12 +249,15 @@ class _InfoTile extends StatelessWidget {
   }
 }
 
+/// One stage of the recycling journey, rendered as a vertical timeline:
+/// a status node on a rail that connects to the next stage, beside a card.
 class _JourneyStage extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
   final bool done;
   final bool comingSoon;
+  final bool isLast;
 
   const _JourneyStage({
     required this.icon,
@@ -282,82 +265,88 @@ class _JourneyStage extends StatelessWidget {
     required this.subtitle,
     this.done = false,
     this.comingSoon = false,
+    this.isLast = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = done ? AppColors.green : AppColors.line;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadii.medium),
-        border: Border.all(color: AppColors.line.withValues(alpha: 0.6)),
-      ),
+    return IntrinsicHeight(
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: done ? 0.16 : 0.35),
-              shape: BoxShape.circle,
-            ),
-            child: done
-                ? const Icon(Icons.check, size: 18, color: AppColors.green)
-                : Icon(icon, size: 16, color: AppColors.muted),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
+          SizedBox(
+            width: 38,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: done ? AppColors.foreground : AppColors.muted,
-                        ),
-                      ),
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    gradient: done ? AppGradients.cta : null,
+                    color: done ? null : AppColors.line.withValues(alpha: 0.55),
+                    shape: BoxShape.circle,
+                  ),
+                  child: done
+                      ? const Icon(Icons.check, size: 19, color: Colors.white)
+                      : Icon(icon, size: 17, color: AppColors.muted),
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      color: done ? AppColors.green.withValues(alpha: 0.4) : AppColors.line,
                     ),
-                    if (comingSoon) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.yellow.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Text(
-                          'Coming soon',
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Container(
+              margin: EdgeInsets.only(bottom: isLast ? 0 : AppSpacing.sm),
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: appCardDecoration(radius: AppRadii.medium),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
                           style: TextStyle(
-                            fontSize: 8,
+                            fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.amberText,
+                            color:
+                                done ? AppColors.foreground : AppColors.muted,
                           ),
                         ),
                       ),
+                      if (comingSoon) ...[
+                        const SizedBox(width: 6),
+                        const AppPill(
+                          label: 'Coming soon',
+                          background: Color(0x29F0C808),
+                          foreground: AppColors.amberText,
+                        ),
+                      ],
                     ],
-                  ],
-                ),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    color: done
-                        ? AppColors.muted
-                        : AppColors.muted.withValues(alpha: 0.7),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.4,
+                      color: done
+                          ? AppColors.muted
+                          : AppColors.muted.withValues(alpha: 0.75),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

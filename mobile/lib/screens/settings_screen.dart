@@ -5,6 +5,7 @@ import '../../core/app_theme.dart';
 import '../../providers/session_provider.dart';
 import '../../screens/register_screen.dart' show kFaculties;
 import '../../widgets/app_logo.dart';
+import '../../widgets/design.dart';
 import '../../widgets/logout_dialog.dart';
 
 /// Settings: account management (edit profile, change password), support,
@@ -349,26 +350,40 @@ class _Group extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < children.length; i++) {
+      if (i > 0) rows.add(const Divider(indent: 64, endIndent: 16));
+      rows.add(children[i]);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 10,
-            letterSpacing: 0.8,
-            fontWeight: FontWeight.w800,
-            color: AppColors.muted,
-          ),
+        Row(
+          children: [
+            Container(
+              width: 4,
+              height: 14,
+              decoration: BoxDecoration(
+                gradient: AppGradients.cta,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              title.toUpperCase(),
+              style: const TextStyle(
+                fontSize: 10.5,
+                letterSpacing: 0.9,
+                fontWeight: FontWeight.w800,
+                color: AppColors.foreground,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.sm),
         Container(
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(AppRadii.medium),
-            border: Border.all(color: AppColors.line.withValues(alpha: 0.6)),
-          ),
-          child: Column(children: children),
+          decoration: appCardDecoration(radius: AppRadii.medium),
+          child: Column(children: rows),
         ),
       ],
     );
@@ -389,11 +404,11 @@ class _InfoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 13),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AppColors.green),
-          const SizedBox(width: 12),
+          IconBadge(icon: icon, size: 36, iconSize: 17),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -410,7 +425,7 @@ class _InfoTile extends StatelessWidget {
                   Text(
                     subtitle,
                     style: const TextStyle(
-                        fontSize: 10.5, color: AppColors.muted),
+                        fontSize: 11, color: AppColors.muted),
                   ),
               ],
             ),
@@ -439,11 +454,11 @@ class _ActionTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 13),
         child: Row(
           children: [
-            Icon(icon, size: 18, color: AppColors.green),
-            const SizedBox(width: 12),
+            IconBadge(icon: icon, size: 36, iconSize: 17),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(
                 title,

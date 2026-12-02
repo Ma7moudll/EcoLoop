@@ -28,9 +28,18 @@ void main() {
 
     expect(find.textContaining('Test'), findsWidgets); // greeting
     expect(find.text('60'), findsOneWidget); // points from server
-    expect(find.text('Probably Plastic'), findsOneWidget); // history row
     expect(find.text('Recycle now'), findsOneWidget); // CTA
     expect(find.text('0.6 kg'), findsOneWidget); // impact recycled kg
+
+    // The redesigned dashboard is taller (hero points card + stat blocks),
+    // so the recent-activity rows now start below the fold of the lazy
+    // list; scroll to reveal them before asserting.
+    await tester.scrollUntilVisible(
+      find.text('Probably Plastic'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Probably Plastic'), findsOneWidget); // history row
 
     // The challenge card lives lower in the lazy list; scroll to reveal it.
     await tester.scrollUntilVisible(

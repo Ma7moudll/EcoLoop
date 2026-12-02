@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:shared/shared.dart';
 
 import '../core/app_theme.dart';
+import 'design.dart';
 import 'ecoloop_logo.dart';
 
-/// Hero card showing the user's current points and level.
+/// Hero card showing the user's current points — the dashboard's visual
+/// anchor: brand gradient panel, oversized display number, loop watermark.
 class PointsCard extends StatelessWidget {
   final int points;
   final VoidCallback? onTap;
@@ -13,54 +15,58 @@ class PointsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.deepGreen, Color(0xFF066D3B)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppRadii.card),
-      ),
+    return GradientPanel(
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              EcoLoopMark(size: 13, color: AppColors.mint),
-              SizedBox(width: 6),
-              Text(
-                'ECOLOOP',
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: const EcoLoopMark(size: 17, color: Colors.white),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              const Text(
+                'ECOLOOP POINTS',
                 style: TextStyle(
-                  fontSize: 9,
-                  letterSpacing: 1.2,
+                  fontSize: 10.5,
+                  letterSpacing: 1.4,
                   fontWeight: FontWeight.w800,
                   color: AppColors.mint,
                 ),
               ),
+              const Spacer(),
+              const Icon(Icons.stars_rounded, size: 18, color: AppColors.mint),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.lg),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
                 '$points',
                 style: const TextStyle(
-                  fontSize: 40,
+                  fontSize: 52,
                   height: 1,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
+                  letterSpacing: -1.5,
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.sm),
               const Padding(
-                padding: EdgeInsets.only(bottom: 4),
+                padding: EdgeInsets.only(bottom: 6),
                 child: Text(
                   'pts',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: AppColors.mint,
                   ),
@@ -68,10 +74,10 @@ class PointsCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.sm),
           const Text(
             'Keep recycling to earn more rewards',
-            style: TextStyle(fontSize: 11, color: AppColors.mint),
+            style: TextStyle(fontSize: 12, color: AppColors.mint),
           ),
         ],
       ),
@@ -79,7 +85,8 @@ class PointsCard extends StatelessWidget {
   }
 }
 
-/// Stat tile used on Home / Impact.
+/// Stat block used on Home / Impact: tinted icon badge, a designed value
+/// with optional suffix, and a quiet label underneath.
 class StatTile extends StatelessWidget {
   final String label;
   final String value;
@@ -101,25 +108,22 @@ class StatTile extends StatelessWidget {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(AppRadii.medium),
-          border: Border.all(color: AppColors.line.withValues(alpha: 0.6)),
-        ),
+        decoration: appCardDecoration(radius: AppRadii.medium),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 18, color: accent),
-            const SizedBox(height: 8),
+            IconBadge(icon: icon, color: accent, size: 34, iconSize: 17),
+            const SizedBox(height: 10),
             Text.rich(
               TextSpan(
                 children: [
                   TextSpan(
                     text: value,
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: 21,
                       fontWeight: FontWeight.w800,
                       color: accent,
+                      letterSpacing: -0.4,
                     ),
                   ),
                   if (suffix.isNotEmpty)
@@ -135,7 +139,10 @@ class StatTile extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(label, style: const TextStyle(fontSize: 10, color: AppColors.muted)),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 10.5, color: AppColors.muted),
+            ),
           ],
         ),
       ),
@@ -161,7 +168,7 @@ class LeaderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rankColor = rank == 1
-        ? AppColors.yellow
+        ? AppColors.gold
         : rank == 2
             ? const Color(0xFF9AA3A0)
             : rank == 3
@@ -172,29 +179,32 @@ class LeaderRow extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadii.medium),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: isYou ? AppColors.mint : AppColors.card,
           borderRadius: BorderRadius.circular(AppRadii.medium),
           border: Border.all(
-            color: isYou ? AppColors.green : AppColors.line.withValues(alpha: 0.6),
+            color: isYou
+                ? AppColors.green
+                : AppColors.line.withValues(alpha: 0.7),
           ),
+          boxShadow: isYou ? null : AppShadows.card,
         ),
         child: Row(
           children: [
             Container(
-              width: 28,
-              height: 28,
+              width: 32,
+              height: 32,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: rankColor.withValues(alpha: 0.2),
+                color: rankColor.withValues(alpha: 0.18),
                 shape: BoxShape.circle,
               ),
               child: Text(
                 '$rank',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: FontWeight.w800,
                   color: rankColor == AppColors.line
                       ? AppColors.muted
@@ -202,7 +212,7 @@ class LeaderRow extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,7 +221,7 @@ class LeaderRow extends StatelessWidget {
                     entry.name,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 13,
                       fontWeight: isYou ? FontWeight.w800 : FontWeight.w700,
                       color: AppColors.foreground,
                     ),
@@ -219,32 +229,25 @@ class LeaderRow extends StatelessWidget {
                   Text(
                     entry.detail,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10, color: AppColors.muted),
+                    style:
+                        const TextStyle(fontSize: 10.5, color: AppColors.muted),
                   ),
                 ],
               ),
             ),
             if (isYou)
-              Container(
-                margin: const EdgeInsets.only(right: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.green,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Text(
-                  'YOU',
-                  style: TextStyle(
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
+              const Padding(
+                padding: EdgeInsets.only(right: AppSpacing.sm),
+                child: AppPill(
+                  label: 'YOU',
+                  background: AppColors.green,
+                  foreground: Colors.white,
                 ),
               ),
             Text(
               '${entry.points} pts',
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 fontWeight: FontWeight.w800,
                 color: AppColors.foreground,
               ),
@@ -256,7 +259,7 @@ class LeaderRow extends StatelessWidget {
   }
 }
 
-/// Challenge card with progress bar and reward chip.
+/// Challenge card with a gradient progress bar and reward pill.
 class ChallengeCard extends StatelessWidget {
   final Challenge challenge;
   final VoidCallback? onTap;
@@ -268,79 +271,90 @@ class ChallengeCard extends StatelessWidget {
     final p = challenge.progress;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadii.medium),
+      borderRadius: BorderRadius.circular(AppRadii.card),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(AppRadii.medium),
-          border: Border.all(color: AppColors.line.withValues(alpha: 0.6)),
-        ),
+        margin: const EdgeInsets.only(bottom: AppSpacing.md),
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: appCardDecoration(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Text(challenge.themeEmoji, style: const TextStyle(fontSize: 18)),
-                const SizedBox(width: 8),
+                Container(
+                  width: 42,
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.mint,
+                    borderRadius: BorderRadius.circular(AppRadii.small),
+                  ),
+                  child: Text(
+                    challenge.themeEmoji,
+                    style: const TextStyle(fontSize: 19),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Text(
                     challenge.title,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w800,
                       color: AppColors.foreground,
                     ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: challenge.completed
-                        ? AppColors.green.withValues(alpha: 0.12)
-                        : AppColors.yellow.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    challenge.completed
-                        ? 'Completed'
-                        : '+${challenge.rewardPoints} pts',
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                      color: challenge.completed ? AppColors.green : AppColors.amberText,
-                    ),
-                  ),
+                AppPill(
+                  label: challenge.completed
+                      ? 'Completed'
+                      : '+${challenge.rewardPoints} pts',
+                  background: challenge.completed
+                      ? AppColors.green.withValues(alpha: 0.12)
+                      : AppColors.yellow.withValues(alpha: 0.16),
+                  foreground:
+                      challenge.completed ? AppColors.green : AppColors.amberText,
+                  icon: challenge.completed ? Icons.check_rounded : null,
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               challenge.description,
-              style: const TextStyle(fontSize: 10.5, color: AppColors.muted),
+              style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.md),
             ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: p,
-                minHeight: 7,
-                backgroundColor: AppColors.line,
-                color: AppColors.green,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              child: Container(
+                height: 8,
+                color: AppColors.line.withValues(alpha: 0.7),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: p.clamp(0.0, 1.0),
+                    child: Container(
+                      decoration: const BoxDecoration(gradient: AppGradients.cta),
+                    ),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 6),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   '${challenge.currentKg.toStringAsFixed(1)} kg',
-                  style: const TextStyle(fontSize: 9.5, color: AppColors.muted),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.foreground,
+                  ),
                 ),
                 Text(
                   '${challenge.targetKg.toStringAsFixed(1)} kg target',
-                  style: const TextStyle(fontSize: 9.5, color: AppColors.muted),
+                  style: const TextStyle(fontSize: 10, color: AppColors.muted),
                 ),
               ],
             ),

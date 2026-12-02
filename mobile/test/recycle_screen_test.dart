@@ -56,6 +56,11 @@ void main() {
     expect(find.text('EcoLoop Station'), findsOneWidget);
     expect(find.text('ST-001'), findsOneWidget);
 
+    // The redesigned entry screen is taller (hero + steps guide), so the
+    // station list starts below the fold; scroll the tile fully on screen
+    // before tapping it.
+    await tester.ensureVisible(find.text('EcoLoop Station'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('EcoLoop Station'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));

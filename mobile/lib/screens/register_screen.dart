@@ -169,21 +169,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final errorBanner = _banner == null
         ? null
         : Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
               color: AppColors.errorBg,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadii.medium),
+              border:
+                  Border.all(color: AppColors.danger.withValues(alpha: 0.2)),
             ),
             child: Row(
               children: [
                 const Icon(Icons.error_outline,
-                    size: 17, color: AppColors.danger),
-                const SizedBox(width: 8),
+                    size: 18, color: AppColors.danger),
+                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     _banner!,
                     style: const TextStyle(
-                        fontSize: 12, color: AppColors.danger),
+                        fontSize: 12.5, color: AppColors.danger),
                   ),
                 ),
               ],
@@ -333,14 +335,27 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 8, top: 4),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.8,
-          color: AppColors.muted,
-        ),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 14,
+            decoration: BoxDecoration(
+              gradient: AppGradients.cta,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+              color: AppColors.foreground,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -353,13 +368,9 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       margin: const EdgeInsets.only(bottom: 18),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.line.withValues(alpha: 0.7)),
-      ),
+      decoration: appCardDecoration(radius: AppRadii.card),
       child: Column(children: children),
     );
   }

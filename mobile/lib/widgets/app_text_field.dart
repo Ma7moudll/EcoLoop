@@ -80,7 +80,7 @@ class _AppTextFieldState extends State<AppTextField> {
         Text(
           widget.label,
           style: const TextStyle(
-              fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.foreground),
+              fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.foreground),
         ),
         const SizedBox(height: 7),
         TextFormField(

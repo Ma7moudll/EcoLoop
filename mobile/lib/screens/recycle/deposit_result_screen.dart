@@ -6,6 +6,7 @@ import 'package:shared/shared.dart';
 import '../../../core/app_theme.dart';
 import '../../../providers/shell_tab_provider.dart';
 import '../../../widgets/class_style.dart';
+import '../../../widgets/design.dart';
 
 /// Terminal deposit outcome, rendered straight from the server snapshot.
 /// Points values are 100% backend-computed; this screen only displays them.
@@ -64,14 +65,13 @@ class _ConfirmedState extends ConsumerState<_Confirmed> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-              const Text(
+              Text(
                 'Success! 🎉',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.green,
-                ),
+                style: Theme.of(context)
+                    .textTheme
+                    .displaySmall
+                    ?.copyWith(color: AppColors.emerald),
               ),
               const SizedBox(height: 4),
               const Text(
@@ -83,7 +83,7 @@ class _ConfirmedState extends ConsumerState<_Confirmed> {
                   color: AppColors.foreground,
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xl),
               Center(
                 child: TweenAnimationBuilder<double>(
                   duration: const Duration(milliseconds: 700),
@@ -92,53 +92,46 @@ class _ConfirmedState extends ConsumerState<_Confirmed> {
                   builder: (context, value, child) =>
                       Transform.scale(scale: value, child: child),
                   child: Container(
-                    width: 132,
-                    height: 132,
                     decoration: BoxDecoration(
-                      color: AppColors.card,
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.mint, width: 8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.green.withValues(alpha: 0.18),
-                          blurRadius: 24,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
+                      boxShadow: AppShadows.hero,
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.eco_rounded,
-                            color: AppColors.green, size: 26),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${deposit.weightGrams.toStringAsFixed(1)} g',
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.foreground,
+                    child: ProgressRing(
+                      fraction: 1,
+                      size: 148,
+                      strokeWidth: 10,
+                      color: AppColors.green,
+                      trackColor: AppColors.mintDeep,
+                      center: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.eco_rounded,
+                              color: AppColors.green, size: 26),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${deposit.weightGrams.toStringAsFixed(1)} g',
+                            style: const TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.foreground,
+                            ),
                           ),
-                        ),
-                        const Text(
-                          'Weight detected',
-                          style: TextStyle(
-                              fontSize: 10, color: AppColors.muted),
-                        ),
-                      ],
+                          const Text(
+                            'Weight detected',
+                            style: TextStyle(
+                                fontSize: 10, color: AppColors.muted),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: AppSpacing.xl),
               Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.card,
-                  borderRadius: BorderRadius.circular(AppRadii.card),
-                  border: Border.all(color: AppColors.line),
-                ),
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: appCardDecoration(),
                 child: Column(
                   children: [
                     _CheckRow(
@@ -158,64 +151,55 @@ class _ConfirmedState extends ConsumerState<_Confirmed> {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: AppColors.mint,
-                  borderRadius: BorderRadius.circular(AppRadii.card),
-                  border: Border.all(color: AppColors.green.withValues(alpha: 0.25)),
-                ),
+              const SizedBox(height: AppSpacing.lg),
+              GradientPanel(
+                padding: const EdgeInsets.all(AppSpacing.xl),
                 child: Column(
                   children: [
                     const Text(
                       'You earned',
-                      style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: AppColors.mint,
+                      ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 6),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(clsStyle.icon, size: 22, color: clsStyle.color),
+                        Icon(clsStyle.icon, size: 24, color: Colors.white),
                         const SizedBox(width: 10),
                         Text(
                           '+$total POINTS',
                           style: const TextStyle(
-                            fontSize: 28,
+                            fontSize: 30,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.green,
+                            color: Colors.white,
                             letterSpacing: 0.5,
                           ),
                         ),
                       ],
                     ),
                     if (result.challengeBonus > 0) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: AppColors.yellow.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          'includes +${result.challengeBonus} challenge bonus',
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.amberText,
-                          ),
-                        ),
+                      const SizedBox(height: 10),
+                      AppPill(
+                        label:
+                            'includes +${result.challengeBonus} challenge bonus',
+                        background: AppColors.yellow,
+                        foreground: AppColors.amberText,
+                        icon: Icons.emoji_events_outlined,
                       ),
                     ],
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              ElevatedButton(
+              const SizedBox(height: AppSpacing.lg),
+              GradientButton(
+                label: 'Great!',
                 onPressed: () =>
                     Navigator.of(context).popUntil((route) => route.isFirst),
-                child: const Text('Great!'),
               ),
               const SizedBox(height: 10),
               TextButton(

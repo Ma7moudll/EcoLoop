@@ -10,6 +10,7 @@ import '../core/idempotency_key.dart';
 import '../providers/data_providers.dart';
 import '../providers/providers.dart';
 import '../widgets/brand_app_bar.dart';
+import '../widgets/design.dart';
 import '../widgets/state_views.dart';
 
 /// Rewards marketplace: exchange points for cash payouts, campus food
@@ -149,37 +150,42 @@ class _BalanceHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.deepGreen, AppColors.green],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppRadii.card),
-      ),
+    return GradientPanel(
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(AppRadii.small),
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(AppRadii.medium),
             ),
-            child: const Icon(Icons.stars_outlined, color: Colors.white, size: 22),
+            child: const Icon(Icons.stars_rounded, color: Colors.white, size: 24),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.md),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Your balance',
-                  style: TextStyle(fontSize: 11, color: Colors.white70)),
-              Text(Fmt.points(balance),
-                  style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white)),
+              const Text(
+                'Your balance',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: AppColors.mint,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                Fmt.points(balance),
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                  letterSpacing: -0.5,
+                ),
+              ),
             ],
           ),
         ],
@@ -222,26 +228,22 @@ class _RewardCard extends StatelessWidget {
       opacity: disabled ? 0.55 : 1,
       child: InkWell(
         onTap: disabled ? null : onTap,
-        borderRadius: BorderRadius.circular(AppRadii.medium),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         child: Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(AppRadii.medium),
-            border: Border.all(color: AppColors.line.withValues(alpha: 0.6)),
-          ),
+          margin: const EdgeInsets.only(bottom: AppSpacing.md),
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          decoration: appCardDecoration(),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.rewardBg,
-                  borderRadius: BorderRadius.circular(AppRadii.small),
-                ),
-                child: Icon(_icon, color: AppColors.green, size: 24),
+              IconBadge(
+                icon: _icon,
+                color: AppColors.emerald,
+                size: 52,
+                iconSize: 26,
+                radius: AppRadii.medium,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -252,18 +254,25 @@ class _RewardCard extends StatelessWidget {
                           child: Text(
                             reward.name,
                             style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.foreground),
                           ),
                         ),
                         if (_soldOut)
-                          const _Chip(label: 'Sold out',
-                              bg: AppColors.errorBg, fg: AppColors.danger)
+                          const AppPill(
+                            label: 'Sold out',
+                            background: AppColors.errorBg,
+                            foreground: AppColors.danger,
+                          )
                         else
-                          _Chip(label: '${reward.pointsCost} pts',
-                              bg: AppColors.yellow.withValues(alpha: 0.14),
-                              fg: AppColors.amberText),
+                          AppPill(
+                            label: '${reward.pointsCost} pts',
+                            background:
+                                AppColors.yellow.withValues(alpha: 0.16),
+                            foreground: AppColors.amberText,
+                            icon: Icons.stars_rounded,
+                          ),
                       ],
                     ),
                     if (reward.provider.isNotEmpty)
@@ -281,30 +290,20 @@ class _RewardCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.sm),
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppColors.green.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            reward.valueLabel,
-                            style: const TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.green),
-                          ),
+                        AppPill(
+                          label: reward.valueLabel,
+                          background: AppColors.green.withValues(alpha: 0.1),
+                          foreground: AppColors.emerald,
                         ),
                         if (!_affordable && !_soldOut) ...[
                           const SizedBox(width: 6),
                           Text(
                             'Need ${reward.pointsCost - balance} more pts',
                             style: const TextStyle(
-                                fontSize: 9.5, color: AppColors.muted),
+                                fontSize: 10, color: AppColors.muted),
                           ),
                         ],
                       ],
@@ -327,53 +326,47 @@ class _RewardCard extends StatelessWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
-  final String label;
-  final Color bg;
-  final Color fg;
-  const _Chip({required this.label, required this.bg, required this.fg});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(label,
-          style: TextStyle(
-              fontSize: 9.5, fontWeight: FontWeight.w800, color: fg)),
-    );
-  }
-}
-
 class _HowItWorks extends StatelessWidget {
   const _HowItWorks();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.appSurface,
-        borderRadius: BorderRadius.circular(AppRadii.medium),
-        border: Border.all(color: AppColors.line.withValues(alpha: 0.6)),
+        gradient: const LinearGradient(
+          colors: [AppColors.mint, AppColors.mintDeep],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('How it works',
-              style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.foreground)),
-          SizedBox(height: 6),
+          Row(
+            children: [
+              IconBadge(
+                icon: Icons.lightbulb_outline,
+                color: AppColors.emerald,
+                size: 32,
+                iconSize: 16,
+              ),
+              SizedBox(width: AppSpacing.sm),
+              Text('How it works',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.deepGreen)),
+            ],
+          ),
+          SizedBox(height: AppSpacing.sm),
           Text(
             '• Discount and printing rewards give you an instant code.\n'
             '• Cash rewards are reviewed by the admin team, then sent to your number.\n'
             '• Unused codes can be cancelled anytime to get your points back.',
-            style: TextStyle(fontSize: 10.5, height: 1.5, color: AppColors.muted),
+            style: TextStyle(
+                fontSize: 11, height: 1.55, color: AppColors.deepGreen),
           ),
         ],
       ),
@@ -490,11 +483,11 @@ class _SuccessSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(14),
             decoration: const BoxDecoration(
-                color: AppColors.rewardBg, shape: BoxShape.circle),
-            child: const Icon(Icons.check_circle_outline,
-                color: AppColors.green, size: 34),
+                gradient: AppGradients.cta, shape: BoxShape.circle),
+            child: const Icon(Icons.check_rounded,
+                color: Colors.white, size: 34),
           ),
           const SizedBox(height: 12),
           Text(hasCode ? 'Here is your code' : reward.name,
@@ -648,13 +641,9 @@ class _RedemptionRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = _statusStyle;
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadii.medium),
-        border: Border.all(color: AppColors.line.withValues(alpha: 0.6)),
-      ),
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: appCardDecoration(radius: AppRadii.medium),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -663,23 +652,11 @@ class _RedemptionRow extends ConsumerWidget {
               Expanded(
                 child: Text(redemption.rewardName,
                     style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w800,
                         color: AppColors.foreground)),
               ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: s.bg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(s.label,
-                    style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        color: s.fg)),
-              ),
+              AppPill(label: s.label, background: s.bg, foreground: s.fg),
             ],
           ),
           const SizedBox(height: 4),

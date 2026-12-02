@@ -6,6 +6,7 @@ import '../../core/app_theme.dart';
 import '../../providers/data_providers.dart';
 import '../../services/data_repository.dart';
 import '../../widgets/app_logo.dart';
+import '../../widgets/design.dart';
 import '../../widgets/gamification_cards.dart';
 import '../../widgets/state_views.dart';
 
@@ -124,12 +125,13 @@ class _ScopeToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 50,
+      height: 52,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(25),
+        borderRadius: BorderRadius.circular(AppRadii.pill),
         border: Border.all(color: AppColors.line),
+        boxShadow: AppShadows.card,
       ),
       child: Row(
         children: [
@@ -166,7 +168,8 @@ class _ScopeToggle extends StatelessWidget {
           curve: Curves.easeOut,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? AppColors.green : Colors.transparent,
+            gradient: selected ? AppGradients.cta : null,
+            color: selected ? null : Colors.transparent,
             borderRadius: BorderRadius.circular(21),
           ),
           child: Row(
@@ -298,13 +301,26 @@ class _PodiumCard extends StatelessWidget {
               width: double.infinity,
               height: height - 26,
               decoration: BoxDecoration(
-                color: isYou ? AppColors.mint : AppColors.card,
+                gradient: rank == 1
+                    ? const LinearGradient(
+                        colors: [Color(0xFFFFF3D6), AppColors.card],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      )
+                    : null,
+                color: rank == 1
+                    ? null
+                    : (isYou ? AppColors.mint : AppColors.card),
                 borderRadius: BorderRadius.circular(AppRadii.medium),
                 border: Border.all(
-                  color: isYou
-                      ? AppColors.green
-                      : AppColors.line.withValues(alpha: 0.6),
+                  color: rank == 1
+                      ? AppColors.gold.withValues(alpha: 0.65)
+                      : isYou
+                          ? AppColors.green
+                          : AppColors.line.withValues(alpha: 0.6),
+                  width: rank == 1 ? 1.4 : 1,
                 ),
+                boxShadow: AppShadows.card,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -418,51 +434,50 @@ class _MyRankCard extends StatelessWidget {
       top: false,
       child: Container(
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.mint,
-          borderRadius: BorderRadius.circular(AppRadii.medium),
-          border: Border.all(color: AppColors.green.withValues(alpha: 0.35)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: AppColors.green,
-                shape: BoxShape.circle,
+        child: GradientPanel(
+          watermark: false,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          radius: AppRadii.medium,
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '#$rank',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
-              child: Text(
-                '#$rank',
+              const SizedBox(width: AppSpacing.md),
+              const Expanded(
+                child: Text(
+                  'Your position',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              Text(
+                '$points pts',
                 style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w800,
+                  color: AppColors.mint,
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Text(
-                'Your position',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.foreground,
-                ),
-              ),
-            ),
-            Text(
-              '$points pts',
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
-                color: AppColors.green,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

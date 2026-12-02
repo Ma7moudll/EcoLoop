@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_theme.dart';
 import '../../providers/data_providers.dart';
+import '../../widgets/design.dart';
 import '../../widgets/gamification_cards.dart';
 import '../../widgets/state_views.dart';
 
@@ -55,16 +56,9 @@ class ChallengesScreen extends ConsumerWidget {
                 else
                   for (final c in active) ChallengeCard(challenge: c),
                 if (completed.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Completed',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.foreground,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.md),
+                  const SectionHeader(title: 'Completed'),
+                  const SizedBox(height: AppSpacing.sm),
                   for (final c in completed) ChallengeCard(challenge: c),
                 ],
               ],
