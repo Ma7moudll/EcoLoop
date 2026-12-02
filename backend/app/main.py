@@ -14,6 +14,7 @@ from .config import settings
 from .database import SessionLocal, create_tables
 from .mqtt import MqttGateway, handler
 from .routers import (
+    admin_analytics_router,
     admin_router,
     ai_router,
     auth_router,
@@ -170,6 +171,7 @@ def create_app() -> FastAPI:
     app.include_router(user_data_router, prefix=prefix)
     app.include_router(rewards_router, prefix=prefix)
     app.include_router(admin_router, prefix=prefix)
+    app.include_router(admin_analytics_router, prefix=prefix)
     # Inert admin console shell (no data, no secrets); every data call goes
     # through the require_admin-gated /admin/* JSON endpoints above.
     app.include_router(admin_ui_router, prefix=prefix)

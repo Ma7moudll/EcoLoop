@@ -3,6 +3,7 @@ from __future__ import annotations
 import time
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from PIL import UnidentifiedImageError
 
@@ -16,6 +17,17 @@ from .tools.quality_gate import (
 )
 
 app = FastAPI(title="EcoLoop AI")
+
+# The operator admin dashboard (admin-dashboard/) is a browser app on a
+# different local origin and calls /predict directly. The service has no
+# credentials of its own (callers are trusted LAN clients, as before), so
+# CORS only lifts the browser same-origin block; it grants no new access.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
 
 # Single stateless gate instance (lazily created on first use).
 _gate: InputQualityGate | None = None

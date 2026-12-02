@@ -12,13 +12,22 @@ class ClassificationResult:
     predicted_class: str  # plastic | metal | paper | other
     confidence: float  # 0..1
     model: str  # 'real' | 'development'
+    # Full per-class probability vector, when the classifier computes one
+    # (the real model does; the development heuristic does not, so the key
+    # is omitted from its payload rather than fabricated).
+    probabilities: dict[str, float] | None = None
 
     def to_dict(self) -> dict:
-        return {
+        payload = {
             "predicted_class": self.predicted_class,
             "confidence": round(float(self.confidence), 4),
             "model": self.model,
         }
+        if self.probabilities is not None:
+            payload["probabilities"] = {
+                cls: round(float(p), 4) for cls, p in self.probabilities.items()
+            }
+        return payload
 
 
 class WasteClassifier(ABC):

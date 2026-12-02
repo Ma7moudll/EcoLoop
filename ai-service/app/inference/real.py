@@ -129,6 +129,10 @@ class RealInferenceClassifier(WasteClassifier):
             predicted_class=predicted if predicted in VALID else "other",
             confidence=round(confidence, 4),
             model="real",
+            probabilities={
+                cls: float(np.clip(probabilities[i], 0.0, 1.0))
+                for i, cls in enumerate(self.classes)
+            },
         )
 
     def _preprocess(self, image: PIL.Image.Image) -> np.ndarray:

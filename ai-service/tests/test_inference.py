@@ -131,6 +131,18 @@ class TestRealClassifierWithArtifact:
         b = _make_real().predict(data)
         assert a.to_dict() == b.to_dict()
 
+    def test_probabilities_cover_all_classes_and_match_prediction(self):
+        result = _make_real().predict(_fixture("high_conf_plastic.png"))
+        d = result.to_dict()
+        probs = d["probabilities"]
+        # Exactly the four production classes, a true distribution, and the
+        # reported prediction is the distribution's own argmax — the
+        # breakdown the dashboard renders is the model's real output vector.
+        assert set(probs) == VALID
+        assert abs(sum(probs.values()) - 1.0) < 0.01
+        assert max(probs, key=probs.get) == result.predicted_class
+        assert probs[result.predicted_class] == d["confidence"]
+
 
 @requires_model
 class TestProductionDoesNotDependOnDevelopmentOverrides:
