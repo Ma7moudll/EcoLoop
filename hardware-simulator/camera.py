@@ -23,7 +23,10 @@ class CaptureUploader:
 
     def __init__(self, cfg: SimConfig, client: httpx.Client | None = None) -> None:
         self.cfg = cfg
-        self._client = client or httpx.Client(timeout=10.0)
+        # trust_env=False: uploads go to the project's own local backend;
+        # ambient proxy env vars (HTTP_PROXY/NO_PROXY on the host) must not
+        # be able to break or reroute station->backend traffic.
+        self._client = client or httpx.Client(timeout=10.0, trust_env=False)
         self._seq = 0
 
     def pick_frame(self) -> tuple[str, bytes]:

@@ -1,17 +1,17 @@
 {
   "high_conf_plastic.png": {
-    "confidence": 0.9988791346549988,
+    "confidence": 0.9982920289039612,
     "predicted_class": "plastic",
     "source": "plastic286.jpg"
   },
   "medium_conf.png": {
-    "confidence": 0.6944118738174438,
+    "confidence": 0.6179584264755249,
     "predicted_class": "other",
     "source": "glass375.jpg"
   },
   "low_conf.png": {
-    "confidence": 0.47724640369415283,
-    "predicted_class": "plastic",
-    "source": "synthetic:grey"
+    "confidence": 0.4319819509983063,
+    "predicted_class": "paper",
+    "source": "synthetic:black"
   }
 }

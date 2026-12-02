@@ -136,12 +136,25 @@ Run the app: `cd mobile/ecoloop && flutter run`.
   field-deployed yet; calibration torque/geometry data lives in
   `docs/rotary-v2.md`.
 - **ML weights**: the runtime ONNX model is **not committed** to the
-  repository (large binary, see `ai-service/models/.gitignore`). Generate or
-  restore it before production inference.
-- **Training deps**: `ai-service` imports the training module at startup
-  (`app/tools` → `training/train.py`), so serving also needs
-  `requirements-training.txt` (torch) installed — not just `onnxruntime`.
-- **pandas pin**: the ML stack uses `freq='H'` resampling, which breaks on
-  pandas ≥ 3.0 — keep pandas pinned to ≤ 2.x.
-- Tests are green on a clean virtualenv: backend **200**, ai-service **87**,
-  hardware-simulator **35**.
+  repository (large binary, ignored via the root `.gitignore`:
+  `ai-service/models/*.onnx`). Generate or restore it before production
+  inference.
+- **Training deps**: serving does **not** need the training stack. The
+  startup import chain (`app.main` → `app.inference` →
+  `app.tools.quality_gate` / `app.tools.preprocess`) imports only
+  PIL/NumPy/SciPy; training modules are imported lazily inside the
+  offline tools and tests (training tests skip when torch is absent).
+  `requirements-training.txt` (torch) is needed only to re-train or run
+  the offline validation tools — not to serve.
+- Tests on a clean virtualenv (2026-12-02, incl. the retrained model):
+  backend **188 passed / 12 skipped**, hardware-simulator **35 passed**,
+  ai-service **85 passed / 1 skipped / 1 failed** — the failure is
+  `test_uniform_noise_stays_below_high_threshold`: the CPU-retrained
+  artifact scores uniform noise at 0.8045 confidence vs the 0.80
+  high-confidence threshold (the original MPS-trained artifact passed).
+  The test is unchanged; the deviation is recorded in
+  `COMPLETION-REPORT.md`.
+- **Model retrained 2026-12-02** on CPU from the pinned TrashNet artifact
+  (sha256 verified): accuracy **0.8713**, Macro-F1 **0.867** on the val
+  split (original report: 0.8772 / 0.873), artifact 4.32 MB — see
+  `ai-service/reports/eval_report.md` and `COMPLETION-REPORT.md`.

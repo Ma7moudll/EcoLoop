@@ -42,36 +42,36 @@ Train/val split: stratified, val_ratio=0.2 (seed 42).
 - lr_finetune: 0.0001
 - val_ratio: 0.2
 - seed: 42
-- device: mps
+- device: cpu
 
 ## Validation results (ONNX artifact, val set)
 
-- **Accuracy:** 0.8772
-- **Mean confidence:** 0.8620
+- **Accuracy:** 0.8713
+- **Mean confidence:** 0.8652
 - **Samples:** 505
 
 | class | precision | recall | f1 | support |
 |---|---|---|---|---|
-| plastic | 0.862 | 0.844 | 0.853 | 96 |
-| metal | 0.807 | 0.866 | 0.835 | 82 |
-| paper | 0.925 | 0.933 | 0.929 | 119 |
-| other | 0.887 | 0.865 | 0.876 | 208 |
-| **macro avg** | | | **0.873** | |
+| plastic | 0.876 | 0.812 | 0.843 | 96 |
+| metal | 0.850 | 0.829 | 0.840 | 82 |
+| paper | 0.889 | 0.941 | 0.914 | 119 |
+| other | 0.867 | 0.875 | 0.871 | 208 |
+| **macro avg** | | | **0.867** | |
 
 ```
 Confusion matrix (val):
                 plastic    metal    paper    other
-plastic             81        4        3        8
-metal                1       71        0       10
-paper                1        2      111        5
-other               11       11        6      180
+plastic             78        3        4       11
+metal                2       68        1       11
+paper                1        0      112        6
+other                8        9        9      182
 ```
 
 Confusion matrix rendered in `confusion_matrix.png`.
 
 ## Inference latency (onnxruntime, CPU)
 
-- mean **38.2 ms**, median **35.7 ms**, p95 **63.0 ms** (n=100, single 512×384 JPEG, M-series Mac).
+- mean **21.2 ms**, median **7.1 ms**, p95 **73.5 ms** (n=100, single 512×384 JPEG, M-series Mac).
 
 ## Limitations (read before claiming production-readiness)
 

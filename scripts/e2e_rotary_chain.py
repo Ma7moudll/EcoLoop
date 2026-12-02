@@ -283,7 +283,7 @@ def base_launch():
     passwd_file = "/tmp/e2e_mosquitto.passwd"
     acl_file = "/tmp/e2e_mosquitto.acl"
     Path(passwd_file).unlink(missing_ok=True)
-    subprocess.run(["/opt/homebrew/bin/mosquitto_passwd", "-b", "-c",
+    subprocess.run([(__import__("shutil").which("mosquitto_passwd") or "/opt/homebrew/bin/mosquitto_passwd"), "-b", "-c",
                     passwd_file, mqtt_user, mqtt_pass], check=True)
     with open(acl_file, "w") as acl:
         acl.write(f"user {mqtt_user}\ntopic readwrite ecoloop/stations/#\n")
