@@ -1,0 +1,7 @@
+# Station bridge runtime deps. paho-mqtt and httpx are already installed by
+# the backend requirements in the repo venv (.venv) — this file is only
+# needed for a standalone install.
+paho-mqtt>=1.6
+httpx>=0.27
+# Camera frame source only (not needed for BRIDGE_FRAME_SOURCE=file):
+# opencv-python-headless>=4.8
