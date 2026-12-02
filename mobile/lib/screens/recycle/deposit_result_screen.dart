@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared/shared.dart';
 
@@ -24,7 +25,7 @@ class DepositResultScreen extends ConsumerWidget {
   }
 }
 
-class _Confirmed extends ConsumerWidget {
+class _Confirmed extends ConsumerStatefulWidget {
   final ({Deposit deposit, int pointsAwarded, int challengeBonus}) result;
   final int total;
   final Deposit deposit;
@@ -36,7 +37,23 @@ class _Confirmed extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Confirmed> createState() => _ConfirmedState();
+}
+
+class _ConfirmedState extends ConsumerState<_Confirmed> {
+  @override
+  void initState() {
+    super.initState();
+    // One tactile pulse when the confirmed outcome lands — the deposit is
+    // the app's key success moment and previously had no physical feedback.
+    HapticFeedback.mediumImpact();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final result = widget.result;
+    final total = widget.total;
+    final deposit = widget.deposit;
     final clsStyle = styleForClass(deposit.predictedClass);
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -186,7 +203,7 @@ class _Confirmed extends ConsumerWidget {
                           style: const TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF8a5a00),
+                            color: AppColors.amberText,
                           ),
                         ),
                       ),

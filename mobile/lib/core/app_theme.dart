@@ -24,6 +24,17 @@ abstract final class AppColors {
   static const rewardBg = Color(0xFFEFF9F2);
   static const errorBg = Color(0xFFFBEBE8);
 
+  /// Text colour for amber/yellow chips (readable on the yellow tint).
+  static const amberText = Color(0xFF8A5A00);
+
+  /// Inactive bottom-nav foreground — light enough to stay legible on the
+  /// near-black [foreground] bar (the muted grey-green was ~3:1 there).
+  static const navInactive = Color(0xFFA9C4BC);
+
+  /// Brand green brightened for use on dark surfaces (selected nav item),
+  /// where the base [green] reads too dark.
+  static const greenOnDark = Color(0xFF3EC6AC);
+
   /// Maps a compartment color hex (from shared policy) to a [Color].
   static Color fromHex(String hex) {
     final value = hex.replaceFirst('#', '');
@@ -37,6 +48,30 @@ abstract final class AppRadii {
   static const medium = 14.0;
   static const large = 20.0;
   static const card = 18.0;
+}
+
+/// One spacing scale for the whole app (4-pt grid). Screens should take
+/// gaps from here instead of sprinkling one-off numbers.
+abstract final class AppSpacing {
+  static const xs = 4.0;
+  static const sm = 8.0;
+  static const md = 12.0;
+  static const lg = 16.0;
+  static const xl = 24.0;
+  static const xxl = 32.0;
+
+  /// Standard horizontal page inset.
+  static const page = 16.0;
+}
+
+/// The standard white content card used across Home / Impact / Profile /
+/// Rewards: white fill, card radius, hairline border.
+BoxDecoration appCardDecoration({double radius = AppRadii.card}) {
+  return BoxDecoration(
+    color: AppColors.card,
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(color: AppColors.line.withValues(alpha: 0.6)),
+  );
 }
 
 /// Loads the bundled Inter (primary) + Tajawal (Arabic) fonts and Material 3
@@ -104,9 +139,7 @@ ThemeData buildAppTheme() {
         backgroundColor: AppColors.green,
         foregroundColor: AppColors.white,
         minimumSize: const Size.fromHeight(50),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
       ),
     ),
@@ -115,9 +148,7 @@ ThemeData buildAppTheme() {
         foregroundColor: AppColors.green,
         side: const BorderSide(color: AppColors.line),
         minimumSize: const Size.fromHeight(48),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
       ),
     ),

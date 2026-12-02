@@ -38,7 +38,7 @@ class RewardsScreen extends ConsumerWidget {
         ],
       ),
       body: catalogAsync.when(
-        loading: () => const LoadingView(message: 'Loading rewards…'),
+        loading: () => const ListSkeleton(rows: 4, rowHeight: 96),
         error: (e, _) => ErrorView(
           message: e is ApiException ? e.message : 'Could not load rewards.',
           onRetry: () => ref.invalidate(rewardsCatalogProvider),
@@ -52,7 +52,18 @@ class RewardsScreen extends ConsumerWidget {
                   'The admin team is preparing the catalog. Keep recycling — your points are safe.',
             );
           }
-          return ListView(
+          return RefreshIndicator(
+            color: AppColors.green,
+            onRefresh: () async {
+              ref.invalidate(rewardsCatalogProvider);
+              try {
+                await ref.read(rewardsCatalogProvider.future);
+              } catch (_) {
+                // The error state renders via the provider watch above.
+              }
+            },
+            child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
               _BalanceHeader(balance: catalog.balance),
@@ -67,6 +78,7 @@ class RewardsScreen extends ConsumerWidget {
               const SizedBox(height: 8),
               const _HowItWorks(),
             ],
+            ),
           );
         },
       ),
@@ -97,6 +109,8 @@ class RewardsScreen extends ConsumerWidget {
       ref.invalidate(myRedemptionsProvider);
       ref.invalidate(currentUserProvider);
       if (!context.mounted) return;
+      // Tactile confirmation that the redemption actually went through.
+      HapticFeedback.mediumImpact();
       _showSuccess(context, reward, result.redemption.codeOrPending(),
           result.balance);
     } on ApiException catch (e) {
@@ -249,7 +263,7 @@ class _RewardCard extends StatelessWidget {
                         else
                           _Chip(label: '${reward.pointsCost} pts',
                               bg: AppColors.yellow.withValues(alpha: 0.14),
-                              fg: const Color(0xFF8a5a00)),
+                              fg: AppColors.amberText),
                       ],
                     ),
                     if (reward.provider.isNotEmpty)
@@ -548,7 +562,7 @@ class MyRedemptionsScreen extends ConsumerWidget {
             style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: redemptionsAsync.when(
-        loading: () => const LoadingView(message: 'Loading your redemptions…'),
+        loading: () => const ListSkeleton(rows: 3, rowHeight: 96),
         error: (e, _) => ErrorView(
           message:
               e is ApiException ? e.message : 'Could not load your redemptions.',
@@ -562,9 +576,21 @@ class MyRedemptionsScreen extends ConsumerWidget {
               subtitle: 'Exchange your points in the Rewards section.',
             );
           }
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: items.map((r) => _RedemptionRow(redemption: r)).toList(),
+          return RefreshIndicator(
+            color: AppColors.green,
+            onRefresh: () async {
+              ref.invalidate(myRedemptionsProvider);
+              try {
+                await ref.read(myRedemptionsProvider.future);
+              } catch (_) {
+                // The error state renders via the provider watch above.
+              }
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: items.map((r) => _RedemptionRow(redemption: r)).toList(),
+            ),
           );
         },
       ),
@@ -584,7 +610,7 @@ class _RedemptionRow extends ConsumerWidget {
         return (
           label: 'Processing',
           bg: AppColors.yellow.withValues(alpha: 0.14),
-          fg: const Color(0xFF8a5a00)
+          fg: AppColors.amberText
         );
       case 'approved':
         return (label: 'Approved', bg: AppColors.mint, fg: AppColors.deepGreen);

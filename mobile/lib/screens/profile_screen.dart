@@ -11,6 +11,7 @@ import '../../providers/session_provider.dart';
 import '../../providers/shell_tab_provider.dart';
 import '../../services/avatar_picker.dart';
 import '../../widgets/brand_app_bar.dart';
+import '../../widgets/logout_dialog.dart';
 import 'challenges_screen.dart';
 import 'history_screen.dart';
 import 'rewards_screen.dart';
@@ -38,7 +39,19 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
+      body: RefreshIndicator(
+        color: AppColors.green,
+        onRefresh: () async {
+          ref.invalidate(currentUserProvider);
+          ref.invalidate(impactProvider);
+          try {
+            await ref.read(currentUserProvider.future);
+          } catch (_) {
+            // The error fallbacks render via the watches above.
+          }
+        },
+        child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           meAsync.when(
@@ -59,9 +72,16 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          // Points strip
+          // Points strip — skeleton while loading so the page doesn't jump;
+          // hidden on error (the header above already falls back honestly).
           meAsync.when(
-            loading: () => const SizedBox.shrink(),
+            loading: () => Container(
+              height: 76,
+              decoration: BoxDecoration(
+                color: AppColors.line.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(AppRadii.medium),
+              ),
+            ),
             error: (e, st) => const SizedBox.shrink(),
             data: (me) => Container(
               padding: const EdgeInsets.all(16),
@@ -113,7 +133,7 @@ class ProfileScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
-            onPressed: () => ref.read(sessionProvider.notifier).logout(),
+            onPressed: () => confirmAndLogout(context, ref),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.danger,
               side: const BorderSide(color: AppColors.danger),
@@ -122,6 +142,7 @@ class ProfileScreen extends ConsumerWidget {
             label: const Text('Log out'),
           ),
         ],
+        ),
       ),
     );
   }
@@ -133,7 +154,7 @@ class ProfileScreen extends ConsumerWidget {
 
   String _items(WidgetRef ref) {
     final impact = ref.read(impactProvider).valueOrNull;
-    return '${impact?.itemsRecycled ?? 0}';
+    return impact == null ? '—' : '${impact.itemsRecycled}';
   }
 
   String _co2(WidgetRef ref) {

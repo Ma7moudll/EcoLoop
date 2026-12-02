@@ -22,7 +22,7 @@ class ChallengesScreen extends ConsumerWidget {
         ),
       ),
       body: challengesAsync.when(
-        loading: () => const LoadingView(message: 'Loading challenges…'),
+        loading: () => const ListSkeleton(rows: 3, rowHeight: 104),
         error: (e, _) => ErrorView(
           message: 'Could not load challenges.',
           onRetry: () => ref.invalidate(challengesProvider),
@@ -49,8 +49,7 @@ class ChallengesScreen extends ConsumerWidget {
                     padding: EdgeInsets.symmetric(vertical: 8),
                     child: Text(
                       'No active challenges. Keep recycling!',
-                      style: TextStyle(
-                          fontSize: 12, color: AppColors.muted),
+                      style: TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                   )
                 else

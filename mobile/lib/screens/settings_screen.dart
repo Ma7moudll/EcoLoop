@@ -5,6 +5,7 @@ import '../../core/app_theme.dart';
 import '../../providers/session_provider.dart';
 import '../../screens/register_screen.dart' show kFaculties;
 import '../../widgets/app_logo.dart';
+import '../../widgets/logout_dialog.dart';
 
 /// Settings: account management (edit profile, change password), support,
 /// about and session control. No infrastructure details are exposed here.
@@ -118,7 +119,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 24),
           OutlinedButton.icon(
-            onPressed: () => ref.read(sessionProvider.notifier).logout(),
+            onPressed: () => confirmAndLogout(context, ref),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.danger,
               side: const BorderSide(color: AppColors.danger),
@@ -207,8 +208,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
     if (!mounted) return;
+    // Dismissing the sheet (saved == null) is not a failure — stay silent.
+    if (saved == null) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(saved == true
+      content: Text(saved
           ? 'Profile updated.'
           : 'Could not update profile. Try again.'),
     ));
@@ -386,7 +389,7 @@ class _InfoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       child: Row(
         children: [
           Icon(icon, size: 18, color: AppColors.green),
@@ -436,7 +439,7 @@ class _ActionTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
         child: Row(
           children: [
             Icon(icon, size: 18, color: AppColors.green),

@@ -39,9 +39,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           child: AppLogo(size: 22, showWordmark: true),
         ),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(54),
+          preferredSize: const Size.fromHeight(66),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: _ScopeToggle(
               scope: _scope,
               onChanged: (s) => setState(() => _scope = s),
@@ -50,7 +50,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         ),
       ),
       body: entriesAsync.when(
-        loading: () => const LoadingView(message: 'Loading rankings…'),
+        loading: () => const ListSkeleton(rows: 6, rowHeight: 62),
         error: (e, _) => ErrorView(
           message: 'Could not load the leaderboard.',
           onRetry: () => ref.invalidate(leaderboardProvider(_scope)),
@@ -69,13 +69,14 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           final rest = entries.skip(podiumCount).toList();
 
           // Where am I? For the sticky footer card.
-          final myIndex = myId == null ? -1 : entries.indexWhere((e) => e.id == myId);
+          final myIndex = myId == null
+              ? -1
+              : entries.indexWhere((e) => e.id == myId);
 
           return RefreshIndicator(
             color: AppColors.green,
             backgroundColor: AppColors.card,
-            onRefresh: () async =>
-                ref.invalidate(leaderboardProvider(_scope)),
+            onRefresh: () async => ref.invalidate(leaderboardProvider(_scope)),
             child: Column(
               children: [
                 Expanded(
@@ -123,17 +124,29 @@ class _ScopeToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 42,
+      height: 50,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(21),
+        borderRadius: BorderRadius.circular(25),
         border: Border.all(color: AppColors.line),
       ),
       child: Row(
         children: [
-          Expanded(child: _pill(LeaderScope.students, 'Students', Icons.person_outline)),
-          Expanded(child: _pill(LeaderScope.faculties, 'Faculties', Icons.school_outlined)),
+          Expanded(
+            child: _pill(
+              LeaderScope.students,
+              'Students',
+              Icons.person_outline,
+            ),
+          ),
+          Expanded(
+            child: _pill(
+              LeaderScope.faculties,
+              'Faculties',
+              Icons.school_outlined,
+            ),
+          ),
         ],
       ),
     );
@@ -141,32 +154,40 @@ class _ScopeToggle extends StatelessWidget {
 
   Widget _pill(LeaderScope value, String label, IconData icon) {
     final selected = scope == value;
-    return GestureDetector(
-      onTap: () => onChanged(value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? AppColors.green : Colors.transparent,
-          borderRadius: BorderRadius.circular(17),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        onTap: () => onChanged(value),
+        borderRadius: BorderRadius.circular(21),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.green : Colors.transparent,
+            borderRadius: BorderRadius.circular(21),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
                 size: 15,
-                color: selected ? Colors.white : AppColors.muted),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
                 color: selected ? Colors.white : AppColors.muted,
               ),
-            ),
-          ],
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? Colors.white : AppColors.muted,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -188,8 +209,7 @@ class _Podium extends StatelessWidget {
     // entries are already sorted best-first by the API. Tag each with its
     // rank, then display 2nd | 1st | 3rd (winner tallest, in the middle).
     final ranked = <_RankedEntry>[
-      for (var i = 0; i < entries.length; i++)
-        _RankedEntry(entries[i], i + 1),
+      for (var i = 0; i < entries.length; i++) _RankedEntry(entries[i], i + 1),
     ];
     final List<_RankedEntry> display;
     if (ranked.length == 1) {
@@ -217,10 +237,10 @@ class _Podium extends StatelessWidget {
   }
 
   static double _heightForRank(int rank) => switch (rank) {
-        1 => 142.0,
-        2 => 120.0,
-        _ => 108.0,
-      };
+    1 => 142.0,
+    2 => 120.0,
+    _ => 108.0,
+  };
 }
 
 class _RankedEntry {
@@ -269,14 +289,21 @@ class _PodiumCard extends StatelessWidget {
           children: [
             Container(
               margin: const EdgeInsets.only(top: 26),
-              padding: EdgeInsets.only(top: rank == 1 ? 32 : 28, left: 6, right: 6, bottom: 10),
+              padding: EdgeInsets.only(
+                top: rank == 1 ? 32 : 28,
+                left: 6,
+                right: 6,
+                bottom: 10,
+              ),
               width: double.infinity,
               height: height - 26,
               decoration: BoxDecoration(
                 color: isYou ? AppColors.mint : AppColors.card,
                 borderRadius: BorderRadius.circular(AppRadii.medium),
                 border: Border.all(
-                  color: isYou ? AppColors.green : AppColors.line.withValues(alpha: 0.6),
+                  color: isYou
+                      ? AppColors.green
+                      : AppColors.line.withValues(alpha: 0.6),
                 ),
               ),
               child: Column(
@@ -296,7 +323,10 @@ class _PodiumCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: medal.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(10),
@@ -355,8 +385,11 @@ class _PodiumCard extends StatelessWidget {
                           color: AppColors.card,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.workspace_premium,
-                            size: 16, color: Color(0xFFF4AD17)),
+                        child: const Icon(
+                          Icons.workspace_premium,
+                          size: 16,
+                          color: Color(0xFFF4AD17),
+                        ),
                       ),
                     ),
                 ],

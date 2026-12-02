@@ -29,7 +29,18 @@ class ImpactScreen extends ConsumerWidget {
         data: (impact) {
           if (impact == null) return const EmptyView(icon: Icons.eco, title: 'Impact unavailable');
           final totalKg = impact.breakdown.fold<double>(0, (m, b) => m + b.kg);
-          return ListView(
+          return RefreshIndicator(
+            color: AppColors.green,
+            onRefresh: () async {
+              ref.invalidate(impactProvider);
+              try {
+                await ref.read(impactProvider.future);
+              } catch (_) {
+                // The error state renders via the provider watch above.
+              }
+            },
+            child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
               // Hero — total points (mockup 08)
@@ -119,6 +130,15 @@ class ImpactScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 10),
+              if (impact.breakdown.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 10),
+                  child: Text(
+                    'No deposits yet — once you recycle, your per-material '
+                    'breakdown will appear here.',
+                    style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                  ),
+                ),
               for (final row in impact.breakdown)
                 _BreakdownRow(
                   row: row,
@@ -146,6 +166,7 @@ class ImpactScreen extends ConsumerWidget {
                 ),
               ),
             ],
+            ),
           );
         },
       ),

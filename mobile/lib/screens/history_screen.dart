@@ -7,6 +7,7 @@ import '../../providers/data_providers.dart';
 import '../../widgets/class_style.dart';
 import '../../widgets/history_row.dart';
 import '../../widgets/state_views.dart';
+import 'recycle/recycle_screen.dart';
 
 /// Full recycling history (spec §13). Each row opens a detail journey.
 class HistoryScreen extends ConsumerWidget {
@@ -24,33 +25,49 @@ class HistoryScreen extends ConsumerWidget {
         ),
       ),
       body: historyAsync.when(
-        loading: () => const LoadingView(message: 'Loading history…'),
+        loading: () => const ListSkeleton(rows: 5),
         error: (e, _) => ErrorView(
           message: 'Could not load your history.',
           onRetry: () => ref.invalidate(historyProvider),
         ),
         data: (items) {
           if (items.isEmpty) {
-            return const EmptyView(
+            return EmptyView(
               icon: Icons.recycling,
               title: 'No recycling yet',
               subtitle: 'Scan an item at the EcoLoop station to get started.',
+              actionLabel: 'Start recycling',
+              onAction: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const RecycleScreen()),
+              ),
             );
           }
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            itemCount: items.length,
-            itemBuilder: (context, i) {
-              final event = items[i];
-              return HistoryRow(
-                event: event,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => HistoryDetailScreen(event: event),
-                  ),
-                ),
-              );
+          return RefreshIndicator(
+            color: AppColors.green,
+            onRefresh: () async {
+              ref.invalidate(historyProvider);
+              try {
+                await ref.read(historyProvider.future);
+              } catch (_) {
+                // The error state renders via the provider watch above.
+              }
             },
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              itemCount: items.length,
+              itemBuilder: (context, i) {
+                final event = items[i];
+                return HistoryRow(
+                  event: event,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => HistoryDetailScreen(event: event),
+                    ),
+                  ),
+                );
+              },
+            ),
           );
         },
       ),
@@ -119,7 +136,10 @@ class HistoryDetailScreen extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: event.pointsAwarded > 0
                         ? AppColors.rewardBg
@@ -146,9 +166,17 @@ class HistoryDetailScreen extends StatelessWidget {
           // Stats
           Row(
             children: [
-              _InfoTile(icon: Icons.scale_outlined, label: 'Weight', value: '${event.weightGrams.toStringAsFixed(1)} g'),
+              _InfoTile(
+                icon: Icons.scale_outlined,
+                label: 'Weight',
+                value: '${event.weightGrams.toStringAsFixed(1)} g',
+              ),
               const SizedBox(width: 10),
-              _InfoTile(icon: Icons.tag, label: 'Operation', value: event.operationId),
+              _InfoTile(
+                icon: Icons.tag,
+                label: 'Operation',
+                value: event.operationId,
+              ),
             ],
           ),
           const SizedBox(height: 18),
@@ -164,13 +192,15 @@ class HistoryDetailScreen extends StatelessWidget {
           _JourneyStage(
             icon: Icons.center_focus_strong,
             title: 'Scanned & identified',
-            subtitle: 'AI identified this as ${event.predictedClass.label.toLowerCase()}.',
+            subtitle:
+                'AI identified this as ${event.predictedClass.label.toLowerCase()}.',
             done: true,
           ),
           _JourneyStage(
             icon: Icons.scale,
             title: 'Sorted at the station',
-            subtitle: 'Weighed and routed to compartment #${compartment.position}.',
+            subtitle:
+                'Weighed and routed to compartment #${compartment.position}.',
             done: true,
           ),
           _JourneyStage(
@@ -198,7 +228,11 @@ class _InfoTile extends StatelessWidget {
   final String label;
   final String value;
 
-  const _InfoTile({required this.icon, required this.label, required this.value});
+  const _InfoTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -224,7 +258,10 @@ class _InfoTile extends StatelessWidget {
                 color: AppColors.foreground,
               ),
             ),
-            Text(label, style: const TextStyle(fontSize: 9, color: AppColors.muted)),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 9, color: AppColors.muted),
+            ),
           ],
         ),
       ),
@@ -291,7 +328,10 @@ class _JourneyStage extends StatelessWidget {
                     if (comingSoon) ...[
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.yellow.withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(8),
@@ -301,7 +341,7 @@ class _JourneyStage extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 8,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF8a5a00),
+                            color: AppColors.amberText,
                           ),
                         ),
                       ),
@@ -312,7 +352,9 @@ class _JourneyStage extends StatelessWidget {
                   subtitle,
                   style: TextStyle(
                     fontSize: 10.5,
-                    color: done ? AppColors.muted : AppColors.muted.withValues(alpha: 0.7),
+                    color: done
+                        ? AppColors.muted
+                        : AppColors.muted.withValues(alpha: 0.7),
                   ),
                 ),
               ],

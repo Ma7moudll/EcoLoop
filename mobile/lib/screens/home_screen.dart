@@ -28,11 +28,11 @@ class HomeScreen extends ConsumerWidget {
     final historyAsync = ref.watch(historyProvider);
     final challengesAsync = ref.watch(challengesProvider);
     final impactAsync = ref.watch(impactProvider);
-    final facultyAsync =
-        ref.watch(leaderboardProvider(LeaderScope.faculties));
+    final facultyAsync = ref.watch(leaderboardProvider(LeaderScope.faculties));
 
-    final firstName =
-        (user?.name.isNotEmpty ?? false) ? user!.name.split(' ').first : 'there';
+    final firstName = (user?.name.isNotEmpty ?? false)
+        ? user!.name.split(' ').first
+        : 'there';
 
     return Scaffold(
       appBar: AppBar(
@@ -60,6 +60,8 @@ class HomeScreen extends ConsumerWidget {
           ref.invalidate(currentUserProvider);
           ref.invalidate(historyProvider);
           ref.invalidate(challengesProvider);
+          ref.invalidate(impactProvider);
+          ref.invalidate(leaderboardProvider(LeaderScope.faculties));
           // Give providers a moment; UI updates automatically.
           await Future<void>.delayed(const Duration(milliseconds: 300));
         },
@@ -77,15 +79,27 @@ class HomeScreen extends ConsumerWidget {
                 style: const TextStyle(fontSize: 12, color: AppColors.muted),
               ),
             const SizedBox(height: 16),
-            // Points card
+            // Points card — on error we say so and offer a retry rather than
+            // silently presenting the session-cached balance as live data.
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
               child: pointsAsync.when(
                 loading: () => const _CardSkeleton(height: 130),
-                error: (e, _) => PointsCard(points: user?.points ?? 0),
-                data: (me) => PointsCard(points: me?.points ?? user?.points ?? 0),
+                error: (e, _) => _ErrorCard(
+                  message: 'Could not load your balance.',
+                  onRetry: () => ref.invalidate(currentUserProvider),
+                ),
+                data: (me) =>
+                    PointsCard(points: me?.points ?? user?.points ?? 0),
               ),
             ),
+            // Impact strip skeleton while the first load is in flight, so
+            // the page doesn't jump when the strip appears.
+            if (impactAsync.isLoading && impactAsync.valueOrNull == null)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 16),
+                child: _CardSkeleton(height: 86),
+              ),
             // Impact strip + faculty rank (live from the backend)
             _ImpactAndRank(
               impactAsync: impactAsync,
@@ -98,20 +112,19 @@ class HomeScreen extends ConsumerWidget {
             // the station camera classifies the item).
             InkWell(
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                    builder: (_) => const RecycleScreen()),
+                MaterialPageRoute<void>(builder: (_) => const RecycleScreen()),
               ),
               borderRadius: BorderRadius.circular(AppRadii.card),
-                child: Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.green, Color(0xFF0C7A69)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(AppRadii.card),
+              child: Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppColors.green, Color(0xFF0C7A69)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
+                  borderRadius: BorderRadius.circular(AppRadii.card),
+                ),
                 child: const Row(
                   children: [
                     Icon(Icons.recycling, color: Colors.white, size: 32),
@@ -133,7 +146,9 @@ class HomeScreen extends ConsumerWidget {
                             'station camera routes your item and you earn '
                             'points.',
                             style: TextStyle(
-                                color: Colors.white70, fontSize: 11),
+                              color: Colors.white70,
+                              fontSize: 11,
+                            ),
                           ),
                         ],
                       ),
@@ -151,24 +166,18 @@ class HomeScreen extends ConsumerWidget {
                 TextButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                        builder: (_) => const HistoryScreen()),
+                      builder: (_) => const HistoryScreen(),
+                    ),
                   ),
                   child: const Text('See all'),
                 ),
               ],
             ),
             historyAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: LoadingView(),
-              ),
-              error: (e, _) => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: EmptyView(
-                  icon: Icons.history,
-                  title: 'No activity yet',
-                  subtitle: 'Your recycled items will appear here.',
-                ),
+              loading: () => const _RowsSkeleton(rows: 2),
+              error: (e, _) => ErrorView(
+                message: 'Could not load your recent activity.',
+                onRetry: () => ref.invalidate(historyProvider),
               ),
               data: (items) => items.isEmpty
                   ? const EmptyView(
@@ -192,23 +201,18 @@ class HomeScreen extends ConsumerWidget {
                 TextButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                        builder: (_) => const ChallengesScreen()),
+                      builder: (_) => const ChallengesScreen(),
+                    ),
                   ),
                   child: const Text('View all'),
                 ),
               ],
             ),
             challengesAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: LoadingView(),
-              ),
-              error: (e, _) => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: EmptyView(
-                  icon: Icons.emoji_events_outlined,
-                  title: 'Challenges unavailable',
-                ),
+              loading: () => const _RowsSkeleton(rows: 1, rowHeight: 104),
+              error: (e, _) => ErrorView(
+                message: 'Could not load challenges.',
+                onRetry: () => ref.invalidate(challengesProvider),
               ),
               data: (items) => items.isEmpty
                   ? const EmptyView(
@@ -326,8 +330,11 @@ class _ImpactAndRank extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.school_outlined,
-                      size: 15, color: AppColors.green),
+                  const Icon(
+                    Icons.school_outlined,
+                    size: 15,
+                    color: AppColors.green,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -384,12 +391,83 @@ class _MiniStat extends StatelessWidget {
               ),
               Text(
                 label,
-                style:
-                    const TextStyle(fontSize: 9, color: AppColors.muted),
+                style: const TextStyle(fontSize: 10.5, color: AppColors.muted),
               ),
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Compact in-section error card with retry (points balance on Home).
+class _ErrorCard extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _ErrorCard({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.errorBg,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline, color: AppColors.danger, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(fontSize: 12, color: AppColors.foreground),
+            ),
+          ),
+          TextButton(onPressed: onRetry, child: const Text('Try again')),
+        ],
+      ),
+    );
+  }
+}
+
+/// Skeleton card rows for Home's in-list sections (recent activity,
+/// challenges) while their first load is in flight.
+class _RowsSkeleton extends StatelessWidget {
+  final int rows;
+  final double rowHeight;
+  const _RowsSkeleton({required this.rows, this.rowHeight = 64});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var i = 0; i < rows; i++)
+          Container(
+            height: rowHeight,
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            decoration: appCardDecoration(radius: AppRadii.medium),
+            child: const Row(
+              children: [
+                SkeletonBox(width: 40, height: 40, radius: 12),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SkeletonBox(width: 140, height: 12),
+                      SizedBox(height: 8),
+                      SkeletonBox(width: 84, height: 10),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

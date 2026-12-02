@@ -4,6 +4,7 @@ import 'package:shared/shared.dart';
 
 import '../../../core/app_theme.dart';
 import '../../../providers/data_providers.dart';
+import '../../../widgets/state_views.dart';
 import 'qr_scanner_screen.dart';
 import 'recycle_flow_screen.dart';
 
@@ -29,9 +30,9 @@ class _RecycleScreenState extends ConsumerState<RecycleScreen> {
   }
 
   Future<void> _scan() async {
-    final code = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const QrScannerScreen()),
-    );
+    final code = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => const QrScannerScreen()));
     if (code == null || !mounted) return;
     _useStationFromCode(code);
   }
@@ -39,7 +40,9 @@ class _RecycleScreenState extends ConsumerState<RecycleScreen> {
   Future<void> _manual() async {
     final code = _codeController.text.trim();
     if (code.isEmpty) {
-      setState(() => _manualError = 'Enter the station code shown on the unit.');
+      setState(
+        () => _manualError = 'Enter the station code shown on the unit.',
+      );
       return;
     }
     _useStationFromCode(code);
@@ -49,15 +52,27 @@ class _RecycleScreenState extends ConsumerState<RecycleScreen> {
   /// list. Unknown stations are rejected — the deposit must target a real unit.
   Future<void> _useStationFromCode(String raw) async {
     final code = raw.trim().toUpperCase();
-    final stations = await ref.read(stationsProvider.future);
+    final List<Station> stations;
+    try {
+      stations = await ref.read(stationsProvider.future);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _manualError =
+              'Could not load the station list. Check your connection and try again.',
+        );
+      }
+      return;
+    }
     final match = stations.where((s) {
-      return s.stationCode.toUpperCase() == code ||
-          s.id.toUpperCase() == code;
+      return s.stationCode.toUpperCase() == code || s.id.toUpperCase() == code;
     }).firstOrNull;
     if (match == null) {
       if (mounted) {
-        setState(() => _manualError =
-            'Unknown station "$code". Scan the QR on an EcoLoop station.');
+        setState(
+          () => _manualError =
+              'Unknown station "$code". Scan the QR on an EcoLoop station.',
+        );
       }
       return;
     }
@@ -136,9 +151,10 @@ class _RecycleScreenState extends ConsumerState<RecycleScreen> {
                   const Text(
                     'Enter station code',
                     style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.foreground),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.foreground,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -152,7 +168,9 @@ class _RecycleScreenState extends ConsumerState<RecycleScreen> {
                             errorText: _manualError,
                             isDense: true,
                             contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 12),
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
                           ),
                           onChanged: (_) {
                             if (_manualError != null) {
@@ -164,11 +182,11 @@ class _RecycleScreenState extends ConsumerState<RecycleScreen> {
                       ),
                       const SizedBox(width: 10),
                       SizedBox(
-                        height: 46,
+                        height: 48,
                         child: ElevatedButton(
                           onPressed: _manual,
                           style: ElevatedButton.styleFrom(
-                            minimumSize: const Size(0, 46),
+                            minimumSize: const Size(0, 48),
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                           ),
                           child: const Text('Go'),
@@ -190,24 +208,43 @@ class _RecycleScreenState extends ConsumerState<RecycleScreen> {
             ),
             const SizedBox(height: 8),
             stationsAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 18),
-                child: Center(child: CircularProgressIndicator()),
+              loading: () => const Column(
+                children: [
+                  SkeletonBox(width: double.infinity, height: 68, radius: 14),
+                  SizedBox(height: 10),
+                  SkeletonBox(width: double.infinity, height: 68, radius: 14),
+                ],
               ),
               error: (e, _) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Text(
-                  'Could not load stations. Check your connection.',
-                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      size: 18,
+                      color: AppColors.danger,
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Could not load stations. Check your connection.',
+                        style: TextStyle(fontSize: 12, color: AppColors.muted),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => ref.invalidate(stationsProvider),
+                      child: const Text('Try again'),
+                    ),
+                  ],
                 ),
               ),
               data: (stations) => stations.isEmpty
                   ? const Padding(
                       padding: EdgeInsets.symmetric(vertical: 14),
                       child: Text(
-                        'No stations registered yet.',
-                        style:
-                            TextStyle(fontSize: 12, color: AppColors.muted),
+                        'No stations are available right now. Stations will '
+                        'appear here once they come online.',
+                        style: TextStyle(fontSize: 12, color: AppColors.muted),
                       ),
                     )
                   : Column(
@@ -240,7 +277,10 @@ class _StationTile extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.medium),
         side: BorderSide(
-            color: online ? AppColors.line : AppColors.danger.withValues(alpha: 0.3)),
+          color: online
+              ? AppColors.line
+              : AppColors.danger.withValues(alpha: 0.3),
+        ),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadii.medium),
@@ -253,15 +293,11 @@ class _StationTile extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: online
-                      ? AppColors.rewardBg
-                      : AppColors.errorBg,
+                  color: online ? AppColors.rewardBg : AppColors.errorBg,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
-                  online
-                      ? Icons.recycling
-                      : Icons.cloud_off_outlined,
+                  online ? Icons.recycling : Icons.cloud_off_outlined,
                   color: online ? AppColors.green : AppColors.danger,
                   size: 20,
                 ),
@@ -282,7 +318,9 @@ class _StationTile extends StatelessWidget {
                     Text(
                       station.stationCode,
                       style: const TextStyle(
-                          fontSize: 11, color: AppColors.muted),
+                        fontSize: 11,
+                        color: AppColors.muted,
+                      ),
                     ),
                   ],
                 ),

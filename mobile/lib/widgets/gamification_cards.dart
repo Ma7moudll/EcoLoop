@@ -309,7 +309,7 @@ class ChallengeCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
-                      color: challenge.completed ? AppColors.green : const Color(0xFF8a5a00),
+                      color: challenge.completed ? AppColors.green : AppColors.amberText,
                     ),
                   ),
                 ),

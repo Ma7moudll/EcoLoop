@@ -98,7 +98,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.green : AppColors.muted;
+    final color = selected ? AppColors.greenOnDark : AppColors.navInactive;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -114,7 +114,7 @@ class _NavItem extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                color: selected ? AppColors.green : AppColors.muted,
+                color: color,
               ),
             ),
           ],
