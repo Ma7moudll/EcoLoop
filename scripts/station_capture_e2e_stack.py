@@ -50,9 +50,6 @@ DB_URL = (
 )
 JWT_SECRET = "e2e-secret-not-for-prod"
 
-DEMO_EMAIL = "demo@ecoloop.app"
-DEMO_PASSWORD = "demo123"
-
 
 def _port_free(port: int) -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -145,7 +142,6 @@ def main() -> None:
             "AI_SERVICE_URL": f"http://{BIND}:{AI_PORT}",
             "JWT_SECRET": JWT_SECRET,
             "SEED_ON_STARTUP": "true",
-            "SEED_DEMO_USER": "true",
             "DEBUG": "false",
         })
         procs.append(subprocess.Popen(

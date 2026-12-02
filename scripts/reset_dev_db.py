@@ -59,9 +59,9 @@ def main() -> None:
     create_tables()
 
     with SessionLocal() as db:
-        seed(db, seed_demo_user=False)
+        seed(db)
     print("[reset] config-only seed applied (faculties/stations/routing/counter).")
-    print("[reset] NO demo user created; leaderboard activistic from real deposits only.")
+    print("[reset] NO user accounts created; leaderboard activistic from real deposits only.")
 
 
 if __name__ == "__main__":

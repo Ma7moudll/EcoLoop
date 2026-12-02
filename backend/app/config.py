@@ -110,11 +110,10 @@ class Settings(BaseSettings):
     automatic_routing_required: bool = False  # HIGH is auto; MEDIUM = manual ok
 
     # -- Seed data -----------------------------------------------------------
+    # Startup seed creates reference configuration only (faculties, station,
+    # routing policy, reward catalog, operation counter) — never user
+    # accounts. Users are created exclusively via registration.
     seed_on_startup: bool = True
-    # When true, `seed()` also creates the well-known dev/test account
-    # (`demo@ecoloop.app` / `demo123`, 45 pts). Default OFF so the runtime
-    # DB contains no demo users; test suites and the software E2E opt in.
-    seed_demo_user: bool = False
 
     # -- Email (password reset / verification) ---------------------------------
     # Delivery provider is pluggable: `console` logs the message (development),
@@ -184,8 +183,6 @@ class Settings(BaseSettings):
             problems.append("DEBUG must be false in production")
         if self.debug_image_hash:
             problems.append("DEBUG_IMAGE_HASH must be false in production")
-        if self.seed_demo_user:
-            problems.append("SEED_DEMO_USER must be false in production")
         if self.email_provider == "smtp" and not self.smtp_password:
             problems.append("SMTP_PASSWORD is required when EMAIL_PROVIDER=smtp")
         if self.jwt_access_token_minutes > 240:

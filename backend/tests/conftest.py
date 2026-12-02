@@ -19,7 +19,6 @@ os.environ["MQTT_USERNAME"] = "backend"
 os.environ["MQTT_PASSWORD"] = "itest-broker-pass"
 os.environ["JWT_SECRET"] = "test-secret"
 os.environ["SEED_ON_STARTUP"] = "true"
-os.environ["SEED_DEMO_USER"] = "true"
 os.environ["AUTOMATIC_ROUTING_REQUIRED"] = "false"
 
 import pytest  # noqa: E402
@@ -78,6 +77,29 @@ def client():
         yield c
 
 
+def _make_test_user(db) -> None:
+    """The suite's primary account, constructed HERE as test data.
+
+    Production seed code creates no users at all (registration only), so the
+    fixture builds its own account directly: same credentials and starting
+    balance the tests have always used (45 pts)."""
+    from app.models import User
+    from app.security.password import hash_password
+
+    db.add(
+        User(
+            id="u-demo",
+            email=DEMO_EMAIL,
+            student_code="S-DEMO1",
+            name="Demo Student",
+            password_hash=hash_password(DEMO_PASSWORD),
+            faculty_id="ENGINEERING",
+            points=45,
+        )
+    )
+    db.commit()
+
+
 @pytest.fixture(autouse=True)
 def fresh_db(client):
     """Clean schema + seed before every test (the MQTT gateway daemon keeps
@@ -88,7 +110,8 @@ def fresh_db(client):
     drop_all()
     create_tables()
     with SessionLocal() as db:
-        seed(db, seed_demo_user=True)
+        seed(db)
+        _make_test_user(db)
     # In-memory security state must not leak between tests.
     auth_router._login_limiter.reset()
     auth_router._register_limiter.reset()

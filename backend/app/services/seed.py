@@ -4,8 +4,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
-from ..models import Faculty, OperationCounter, RoutingPolicy, User
-from ..security.password import hash_password
+from ..models import Faculty, OperationCounter, RoutingPolicy
 
 DATE_FMT = "%Y%m%d"  # compact datetime for OP-YYYYMMDD-NNNNNN ids
 
@@ -37,21 +36,19 @@ class SeedError(RuntimeError):
     pass
 
 
-def seed(db: Session, seed_demo_user: bool = False) -> None:
-    """Idempotent development seed.
+def seed(db: Session) -> None:
+    """Idempotent configuration seed.
 
-    Always creates the configuration the runtime needs: faculties, the station,
-    the routing policy and the operation counter. When `seed_demo_user` is
-    True it ALSO creates the well-known dev/test account
-    (`demo@ecoloop.app` / `demo123`). Runtime stacks leave that OFF so no
-    demo users exist in the real database; test suites and the software E2E
-    opt in so their fixtures keep working.
+    Creates ONLY the reference configuration the runtime needs: faculties,
+    the station, the routing policy, the reward catalog and the operation
+    counter. It never creates user accounts — users exist only by
+    registering through the public auth flow (or the operator-run
+    create_admin tool).
     """
     from ..models import Station
 
-    # Each block is independently idempotent so partial databases (e.g. one
-    # reset with the config seed, then booted with SEED_DEMO_USER=true) still
-    # converge to the full dev state.
+    # Each block is independently idempotent so partial databases still
+    # converge to the full configuration state.
     if db.query(Faculty).first() is None:
         db.add_all(
             [
@@ -88,19 +85,6 @@ def seed(db: Session, seed_demo_user: bool = False) -> None:
                 )
                 for cls, pos, pts in routing
             ]
-        )
-
-    if seed_demo_user and db.query(User).filter(User.id == "u-demo").first() is None:
-        db.add(
-            User(
-                id="u-demo",
-                email="demo@ecoloop.app",
-                student_code="S-DEMO1",
-                name="Demo Student",
-                password_hash=hash_password("demo123"),
-                faculty_id="ENGINEERING",
-                points=45,
-            )
         )
 
     today = _day(utcnow())

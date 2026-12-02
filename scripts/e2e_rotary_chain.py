@@ -323,7 +323,6 @@ def base_launch():
         "AI_SERVICE_URL": f"http://{HOST}:{base.AI_PORT}",
         "JWT_SECRET": base.JWT_SECRET,
         "SEED_ON_STARTUP": "true",
-        "SEED_DEMO_USER": "true",
         "DEBUG": "false",
     })
     procs.append(subprocess.Popen(
@@ -332,11 +331,13 @@ def base_launch():
         cwd=str(ROOT / "backend"), env=backend_env,
         stdout=open("/tmp/e2e_backend.log", "w"), stderr=subprocess.STDOUT))
     base._wait_port(API_PORT)
-    base._truncate_db()
 
     client = httpx.Client(base_url=f"http://{HOST}:{API_PORT}", timeout=30.0)
+    base.ensure_harness_user(client)
+    base._truncate_db()
+
     login = client.post("/api/v1/auth/login",
-                        json={"email": base.DEMO_EMAIL, "password": base.DEMO_PASSWORD})
+                        json={"email": base.HARNESS_EMAIL, "password": base.HARNESS_PASSWORD})
     assert login.status_code == 200, login.text
     headers = {"Authorization": f"Bearer {login.json()['token']}"}
 

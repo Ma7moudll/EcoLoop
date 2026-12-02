@@ -116,7 +116,6 @@ if is_service_up "$API_PORT" "backend"; then :; else
   AI_SERVICE_URL="http://127.0.0.1:$AI_PORT" \
   JWT_SECRET="$JWT_SECRET" \
   SEED_ON_STARTUP=true \
-  SEED_DEMO_USER=false \
   "$VENV" -m uvicorn app.main:app --host 0.0.0.0 --port "$API_PORT" --log-level info \
     > "$ROOT/.dev-backend.log" 2>&1 &
   for _ in $(seq 1 60); do port_in_use "$API_PORT" && break; sleep 0.3; done

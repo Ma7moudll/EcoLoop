@@ -42,8 +42,22 @@ DB_URL = (
 )
 JWT_SECRET = "e2e-secret-not-for-prod"
 
-DEMO_EMAIL = "demo@ecoloop.app"
-DEMO_PASSWORD = "demo123"
+HARNESS_EMAIL = "e2e@ecoloop.app"
+HARNESS_PASSWORD = "e2e-harness-pass"
+
+
+def ensure_harness_user(client: httpx.Client) -> None:
+    """Creates the E2E harness account through the REAL registration
+    endpoint (the backend seeds no users). Idempotent: a login that
+    already succeeds means a previous run created it."""
+    login = client.post("/api/v1/auth/login", json={
+        "email": HARNESS_EMAIL, "password": HARNESS_PASSWORD})
+    if login.status_code == 200:
+        return
+    r = client.post("/api/v1/auth/register", json={
+        "name": "E2E Harness", "email": HARNESS_EMAIL,
+        "facultyId": "ENGINEERING", "password": HARNESS_PASSWORD})
+    assert r.status_code == 201, r.text
 
 os.environ.setdefault("SIMULATOR_RAMP_STEP", "0")
 sys.path.insert(0, str(ROOT / "hardware-simulator"))
@@ -109,7 +123,7 @@ def _truncate_db() -> None:
         )
         cur.execute(
             "UPDATE users SET points = 45 WHERE email = %s",
-            (DEMO_EMAIL,),
+            (HARNESS_EMAIL,),
         )
     conn.close()
 
@@ -231,7 +245,6 @@ def main() -> None:
             "AI_SERVICE_URL": f"http://{HOST}:{AI_PORT}",
             "JWT_SECRET": JWT_SECRET,
             "SEED_ON_STARTUP": "true",
-            "SEED_DEMO_USER": "true",
             "DEBUG": "false",
         })
         backend_log = open("/tmp/e2e_backend.log", "w")
@@ -243,16 +256,20 @@ def main() -> None:
         ))
         _wait_port(API_PORT)
 
-        # Backend lifespan created the schema and seeded; reset transaction
-        # state so repeated runs stay idempotent (demo user starts at 45 pts).
-        _truncate_db()
-
         # -- HTTP client (defined early: the station-camera handler below posts
         #    capture frames on behalf of the station while the backend drives
         #    the flow).
         client = httpx.Client(base_url=f"http://{HOST}:{API_PORT}", timeout=20.0)
+
+        # Backend lifespan created the schema and the config seed (no users).
+        # Create the harness account through real registration, then reset
+        # transaction state so repeated runs stay idempotent (harness user
+        # starts at 45 pts).
+        ensure_harness_user(client)
+        _truncate_db()
+
         login = client.post("/api/v1/auth/login", json={
-            "email": DEMO_EMAIL, "password": DEMO_PASSWORD,
+            "email": HARNESS_EMAIL, "password": HARNESS_PASSWORD,
         })
         assert login.status_code == 200, login.text
         token = login.json()["token"]
@@ -630,7 +647,7 @@ def main() -> None:
             conn = _connect_pg()
             with conn.cursor() as cur:
                 cur.execute("UPDATE users SET points=%s WHERE email=%s",
-                            (points, DEMO_EMAIL))
+                            (points, HARNESS_EMAIL))
             conn.commit()
             conn.close()
 
@@ -676,7 +693,7 @@ def main() -> None:
                             json={"idempotency_key": secrets.token_hex(16)})
         conn = _connect_pg()
         with conn.cursor() as cur:
-            cur.execute("SELECT points FROM users WHERE email=%s", (DEMO_EMAIL,))
+            cur.execute("SELECT points FROM users WHERE email=%s", (HARNESS_EMAIL,))
             untouched = cur.fetchone()[0]
         conn.close()
         record("Insufficient balance -> 409 and points untouched",
@@ -757,7 +774,7 @@ def main() -> None:
         conn = _connect_pg()
         with conn.cursor() as cur:
             cur.execute("SELECT points FROM users WHERE email=%s",
-                        (DEMO_EMAIL,))
+                        (HARNESS_EMAIL,))
             refunded = cur.fetchone()[0]
         conn.close()
         record("Rejection refunds the points exactly once (250 restored)",
@@ -789,7 +806,7 @@ def main() -> None:
                 "SELECT COUNT(*) FROM deposit_sessions WHERE status='confirmed'"
             )
             n_confirmed = cur.fetchone()[0]
-            cur.execute("SELECT points FROM users WHERE email=%s", (DEMO_EMAIL,))
+            cur.execute("SELECT points FROM users WHERE email=%s", (HARNESS_EMAIL,))
             final_points = cur.fetchone()[0]
             cur.execute(
                 "SELECT COUNT(*) FROM (SELECT operation_id FROM waste_events "

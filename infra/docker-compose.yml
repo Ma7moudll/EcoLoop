@@ -71,7 +71,6 @@ services:
       AI_SERVICE_URL: http://ai-service:8051
       STATION_API_KEY: ${STATION_API_KEY:?set STATION_API_KEY in infra/.env}
       SEED_ON_STARTUP: "true"
-      SEED_DEMO_USER: "false"
       ENVIRONMENT: ${ENVIRONMENT:-development}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in infra/.env}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}

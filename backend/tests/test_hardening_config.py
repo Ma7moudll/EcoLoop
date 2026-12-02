@@ -17,7 +17,6 @@ def _prod_settings(**overrides) -> Settings:
         allowed_origins="https://ecoloop.example.org",
         debug=False,
         debug_image_hash=False,
-        seed_demo_user=False,
         email_provider="console",
         # Production-grade session/link settings required by validate_production:
         # short-lived access tokens and a real public base URL for emails.
@@ -57,11 +56,14 @@ def test_wildcard_or_empty_cors_rejected():
     assert "ALLOWED_ORIGINS" in str(exc.value)
 
 
-def test_debug_flags_and_demo_seed_rejected_in_production():
+def test_debug_flags_rejected_in_production():
+    # (The former third case — a demo-user seed flag — no longer exists:
+    # production seed code creates no user accounts at all, so there is
+    # nothing left for the guard to reject.)
     with pytest.raises(ProductionSecretError) as exc:
-        _prod_settings(debug=True, debug_image_hash=True, seed_demo_user=True).validate_production()
+        _prod_settings(debug=True, debug_image_hash=True).validate_production()
     value = str(exc.value)
-    assert "DEBUG" in value and "SEED_DEMO_USER" in value
+    assert "DEBUG" in value and "DEBUG_IMAGE_HASH" in value
 
 
 def test_smtp_without_password_rejected():

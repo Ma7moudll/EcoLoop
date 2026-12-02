@@ -33,8 +33,8 @@ HOST = "127.0.0.1"
 AI_PORT = 8053
 API_PORT = 8083
 DB_URL = "postgresql+psycopg2://ecoloop:ecoloop@localhost:5432/ecoloop_e2e"
-DEMO_EMAIL = "demo@ecoloop.app"
-DEMO_PASSWORD = "demo123"
+HARNESS_EMAIL = "e2e@ecoloop.app"
+HARNESS_PASSWORD = "e2e-harness-pass"
 
 
 def _wait_port(port: int, timeout: float = 30.0) -> None:
@@ -98,7 +98,6 @@ def main() -> None:
             "AI_SERVICE_URL": f"http://{HOST}:{AI_PORT}",
             "JWT_SECRET": "e2e-secret-not-for-prod",
             "SEED_ON_STARTUP": "true",
-            "SEED_DEMO_USER": "true",
             "DEBUG": "false",
         })
         procs.append(subprocess.Popen(
@@ -145,8 +144,17 @@ def main() -> None:
         import httpx
 
         client = httpx.Client(base_url=f"http://{HOST}:{API_PORT}", timeout=30.0)
+        # The backend seeds no users: create the harness account through
+        # the real registration endpoint (idempotent across runs).
+        if client.post("/api/v1/auth/login",
+                       json={"email": HARNESS_EMAIL,
+                             "password": HARNESS_PASSWORD}).status_code != 200:
+            reg = client.post("/api/v1/auth/register", json={
+                "name": "E2E Harness", "email": HARNESS_EMAIL,
+                "facultyId": "ENGINEERING", "password": HARNESS_PASSWORD})
+            assert reg.status_code == 201, reg.text
         login = client.post("/api/v1/auth/login",
-                            json={"email": DEMO_EMAIL, "password": DEMO_PASSWORD})
+                            json={"email": HARNESS_EMAIL, "password": HARNESS_PASSWORD})
         assert login.status_code == 200, login.text
         headers = {"Authorization": f"Bearer {login.json()['token']}"}
 

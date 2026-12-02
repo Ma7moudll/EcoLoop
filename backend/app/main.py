@@ -48,7 +48,7 @@ async def lifespan(app: FastAPI):
     db = SessionLocal()
     try:
         if settings.seed_on_startup:
-            seed(db, seed_demo_user=settings.seed_demo_user)
+            seed(db)
             LeaderboardService().repair(db)
     finally:
         db.close()

@@ -1,5 +1,12 @@
 # Demo / Mock / Offline Audit
 
+> **Update (2026-12-02):** the opt-in described below no longer exists. The
+> demo-user seeding capability has been removed from the backend entirely —
+> `seed()` creates reference configuration only, there is no `SEED_DEMO_USER`
+> flag, and user accounts are created exclusively through registration (test
+> suites and E2E harnesses now construct/register their own accounts). See
+> BACKEND-CLEAN-REPORT.md. The audit below is kept as the historical record.
+
 > **Resolution (2026-08-19):** every Class **A** runtime item below has been
 > executed. The offline runtime (`mobile/lib/offline/`, `AppConfig.offlineMode`)
 > is deleted, `DEMO_MODE` no longer exists, the demo login/badge/settings tile
